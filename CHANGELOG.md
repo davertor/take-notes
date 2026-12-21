@@ -5,6 +5,19 @@ All notable changes to this project are documented here, in the
 written by hand; the version and the tag come from `cz bump` — see
 [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## [1.9.0]
+
+### Added
+
+- **Recipes fill in what the video leaves out, and mark it.** A heat, a step
+  time, an oven setting or a doneness cue the author never states used to be
+  left blank under *Gaps*. The agent now looks for it (the author's own page,
+  then the standard method for that dish) and writes it into the step, each
+  value followed by a dashed ✦ badge that says it is not in the original recipe;
+  *Gaps* lists every fill with its basis and closes with the icon's legend.
+  Ingredient quantities are still never estimated, and a fill never overrides
+  something the author said.
+
 ## [1.8.0]
 
 ### Added
