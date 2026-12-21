@@ -30,7 +30,7 @@ def resolve_local(path: str) -> dict:
         raise SystemExit(f"File not found: {p}")
     if p.suffix.lower() not in VIDEO_EXTS:
         print(
-            f"[watch] warning: {p.suffix} is not a known video extension, proceeding anyway",
+            f"[take-notes] warning: {p.suffix} is not a known video extension, proceeding anyway",
             file=sys.stderr,
         )
     return {
@@ -135,7 +135,7 @@ def fetch_captions(url: str, out_dir: Path) -> dict:
         info["subtitle_lang"] = lang
         info["subtitle_translated"] = _is_translated(tracks, lang)
         print(
-            f"[watch] captions: {lang}"
+            f"[take-notes] captions: {lang}"
             + (" (translated — no original-language track offered)"
                if info["subtitle_translated"] else " (original language)"),
             file=sys.stderr,
@@ -168,7 +168,7 @@ def _read_track_index(info_path: Path) -> dict:
     try:
         raw = json.loads(info_path.read_text(encoding="utf-8"))
     except Exception as exc:
-        print(f"[watch] info.json parse failed: {exc}", file=sys.stderr)
+        print(f"[take-notes] info.json parse failed: {exc}", file=sys.stderr)
         return {}
     return {
         "language": raw.get("language"),
@@ -233,7 +233,7 @@ def _read_info(info_path: Path, url: str) -> dict:
                 "chapters": _clean_chapters(raw.get("chapters")),
             }
         except Exception as exc:
-            print(f"[watch] info.json parse failed: {exc}", file=sys.stderr)
+            print(f"[take-notes] info.json parse failed: {exc}", file=sys.stderr)
             info = {"url": url}
     return info
 

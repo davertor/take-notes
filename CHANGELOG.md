@@ -5,6 +5,46 @@ All notable changes to this project are documented here, in the
 written by hand; the version and the tag come from `cz bump` — see
 [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## [1.9.0]
+
+### Added
+
+- **Transcribe on your own Mac, for free.** A video without captions — every
+  Instagram reel is one — used to need a Groq or OpenAI key. The `local`
+  backend runs Parakeet Ultra through parakeet-mlx on Apple Silicon instead:
+  no key, nothing leaves the machine, and a 15-second reel takes about a
+  second once the 1.25 GB model is downloaded on first use. parakeet-mlx is
+  pinned and fetched by `uvx`, so there is nothing to install. It is never
+  chosen on its own; turn it on with `/take-notes --transcription local`.
+- **OpenRouter as a transcription backend.** One `OPENROUTER_API_KEY` reaches
+  every speech-to-text model OpenRouter lists; the default is
+  `moondream/parakeet-ultra`, and `--transcription openrouter <model>` picks
+  another. Audio goes up in slices of at most 8 MB, because OpenRouter's
+  providers time out after 60 seconds per request.
+- **`/take-notes --transcription`** shows and sets the backend, the model and
+  an optional spoken-language hint, through `scripts/transcription.py`. It
+  prints which API keys exist and where, never their values.
+- **`setup.py --set-key <backend>`** stores a key typed at a hidden prompt, and
+  refuses to run without a terminal, so a key never passes through the agent.
+
+### Changed
+
+- **Every setting lives under `~/take-notes/`.** API keys moved from
+  `~/.config/watch/.env` to `~/take-notes/.env`; the old file is still read,
+  so a key saved there keeps working, but nothing writes to it any more.
+  Everything else is in `config.json`, beside the theme and the tags.
+- **A `.env` in the current directory is no longer read.** The agent runs in
+  whatever project you have open, and that project's `OPENAI_API_KEY` is not
+  the one you chose for notes. Use the environment or `~/take-notes/.env`.
+- `setup.py --json` reports `can_transcribe` and `transcription` in place of
+  `has_api_key` and `whisper_backend`.
+
+### Removed
+
+- `WATCH_DETAIL` and `scripts/config.py`. They set how many video frames to
+  extract, a leftover from the skill this one was cut from; take-notes never
+  extracts frames, so the setting changed nothing.
+
 ## [1.8.0]
 
 ### Added

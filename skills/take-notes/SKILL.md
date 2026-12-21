@@ -2,7 +2,7 @@
 name: take-notes
 description: Turn a YouTube video, a web article, or several sources at once into one set of didactic study notes, written as a self-contained HTML page under ~/take-notes/html_reports and opened in the browser.
 license: MIT
-compatibility: Requires uv. Video sources also need yt-dlp and ffmpeg, plus network access; an optional Groq or OpenAI key enables Whisper for videos without captions.
+compatibility: Requires uv. Video sources also need yt-dlp and ffmpeg, plus network access; videos without captions need an optional Groq, OpenRouter or OpenAI key, or Parakeet run locally on an Apple Silicon Mac once turned on with --transcription local.
 metadata:
   author: davertor
   version: "1.8.0"
@@ -11,7 +11,7 @@ metadata:
 # `allowed-tools` stays comma-separated: the spec asks for spaces but marks the
 # field experimental ("support may vary"), and commas are what Claude Code
 # parses today. Do not "correct" either without testing in Claude Code first.
-argument-hint: "<url> [more-urls…] [focus] [--lang en|es] [--genre <name>] | --tags | --add-tag X | --remove-tag X | --retag | --theme [name] | --genre-lang <genre> <en|es>"
+argument-hint: "<url> [more-urls…] [focus] [--lang en|es] [--genre <name>] | --tags | --add-tag X | --remove-tag X | --retag | --theme [name] | --genre-lang <genre> <en|es> | --transcription [backend] [model]"
 allowed-tools: Bash, Read, WebFetch, AskUserQuestion
 disable-model-invocation: true
 ---
@@ -36,7 +36,7 @@ fi
 
 ## Step 0 — settings management short-circuits everything else
 
-`--tags`, `--add-tag`, `--remove-tag`, `--theme`, `--genre-lang` and `--retag` manage the tag vocabulary, the colour palette, a genre's language or the notes already on disk instead of writing a note. If the invocation is one of them — as a flag or in words ("ponlo en petrol", "re-file my notes") — Read `references/settings.md`, do what it says, and **stop**: no source, no note, nothing else in this file applies.
+`--tags`, `--add-tag`, `--remove-tag`, `--theme`, `--genre-lang`, `--transcription` and `--retag` manage the tag vocabulary, the colour palette, a genre's language, how videos without captions are transcribed or the notes already on disk instead of writing a note. If the invocation is one of them — as a flag or in words ("ponlo en petrol", "re-file my notes") — Read `references/settings.md`, do what it says, and **stop**: no source, no note, nothing else in this file applies.
 
 ## Step 1 — route to the right acquisition guide
 

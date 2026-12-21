@@ -379,7 +379,7 @@ folder instead of your user directories. Update with `npx skills update take-not
 | ------------------------------------ | --------------------------------------------------------------------------------------------- |
 | [**uv**](https://docs.astral.sh/uv/) | runs the scripts; provisions its own Python, no separate install                              |
 | **yt-dlp + ffmpeg**                  | video sources only — `scripts/setup.py` installs them via Homebrew on macOS                   |
-| **Whisper API key**                  | optional, only for videos without captions — Groq or OpenAI, read from `~/.config/watch/.env` |
+| **Transcription**                    | only for videos without captions — a Groq, OpenRouter or OpenAI key in `~/take-notes/.env`, or Parakeet on an Apple Silicon Mac after `/take-notes --transcription local` |
 
 
 Web articles need none of the above — that path uses the agent's fetch tool —

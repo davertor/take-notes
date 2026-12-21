@@ -1,6 +1,6 @@
-# Settings management — `--tags`, `--theme`, `--genre-lang`, `--retag`
+# Settings management — `--tags`, `--theme`, `--genre-lang`, `--transcription`, `--retag`
 
-Read from Step 0 of SKILL.md, only when the invocation manages the vocabulary, the palette or the notes already on disk instead of writing a note. Do what the matching row says, report the result, and **stop** — no source is fetched and nothing after Step 0 applies.
+Read from Step 0 of SKILL.md, only when the invocation manages the vocabulary, the palette, the transcription backend or the notes already on disk instead of writing a note. Do what the matching row says, report the result, and **stop** — no source is fetched and nothing after Step 0 applies.
 
 | Invocation | Command |
 |---|---|
@@ -12,6 +12,10 @@ Read from Step 0 of SKILL.md, only when the invocation manages the vocabulary, t
 | `/take-notes --genre-lang` | `uv run "${SKILL_DIR}/scripts/languages.py"` |
 | `/take-notes --genre-lang recipe es` | `uv run "${SKILL_DIR}/scripts/languages.py" --set recipe es` |
 | `/take-notes --genre-lang recipe --unset` | `uv run "${SKILL_DIR}/scripts/languages.py" --unset recipe` |
+| `/take-notes --transcription` | `uv run "${SKILL_DIR}/scripts/transcription.py"` |
+| `/take-notes --transcription local` | `uv run "${SKILL_DIR}/scripts/transcription.py" --backend local` |
+| `/take-notes --transcription openrouter openai/whisper-large-v3-turbo` | `uv run "${SKILL_DIR}/scripts/transcription.py" --backend openrouter --model openai/whisper-large-v3-turbo` |
+| `/take-notes --transcription --language es` | `uv run "${SKILL_DIR}/scripts/transcription.py" --language es` |
 | `/take-notes --retag` | re-files existing notes — the multi-step pass below |
 
 Both editing forms are repeatable — pass `--add` or `--remove` once per tag. The script prints the resulting vocabulary; report that, and nothing more. It rewrites only the `tags` key, so `language` survives untouched.
@@ -21,6 +25,21 @@ Both editing forms are repeatable — pass `--add` or `--remove` once per tag. T
 ### `--genre-lang` — the language a genre is written in
 
 `genre_language` in the config maps a genre to `en` or `es`; it beats `language` (even `"ask"`) and `--lang` beats it. Ask for it in words too — "escribe las recetas en español" is `--set recipe es`. The script rewrites only that key. Say so when reporting: notes already on disk keep their language.
+
+### `--transcription` — how a video without captions becomes text
+
+Captions always win; this only decides what transcribes the audio when a video has none, as every Instagram reel does. The script writes the `transcription` key of the config and prints the backend, model and language a transcript would use now, and which API keys exist — names and where they are set, never their values. Ask for it in words too — "transcribe en local" is `--backend local`.
+
+| Backend | Needs | Default model |
+|---|---|---|
+| `local` | an Apple Silicon Mac and uv; the first transcript downloads a 1.25 GB model | `selcukkubur/parakeet-ultra-mlx` |
+| `groq` | `GROQ_API_KEY` | `whisper-large-v3` |
+| `openrouter` | `OPENROUTER_API_KEY` | `moondream/parakeet-ultra` |
+| `openai` | `OPENAI_API_KEY` | `whisper-1` |
+
+`--backend auto` (the default) takes the first key found in the order Groq, OpenRouter, OpenAI; it never picks `local`, which downloads a model. `--model` belongs to the configured backend and must return timestamped segments (`verbose_json`) — on OpenRouter, a model whose listing offers only `json` fails with the provider's 400. `--language es` hints the spoken language to the API backends; Parakeet detects it itself.
+
+**Never ask for, accept or write an API key yourself.** A key passed through the conversation is in the transcript. When one is missing, tell the user to run `uv run "${SKILL_DIR}/scripts/setup.py" --set-key <backend>` in a terminal of their own, outside the agent, which prompts for it hidden and stores it in `~/take-notes/.env`. The script refuses to run without a terminal, so the agent cannot run it for them.
 
 ### `--theme` — the colour palette
 
