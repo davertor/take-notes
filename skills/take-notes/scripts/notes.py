@@ -89,6 +89,24 @@ def read_config(path: Path | None = None) -> dict:
     return value if isinstance(value, dict) else {}
 
 
+LANGUAGES = ("en", "es")
+
+
+def configured_language(config: dict | None = None, genre: str | None = None) -> str | None:
+    """The language the config names for `genre`, else its `language`, else None.
+
+    `genre_language` maps a genre name to `en` or `es` and outranks the global
+    `language`, which may also be "ask". Anything else, a stray value or a
+    non-object, is ignored rather than an error: the caller falls back.
+    """
+    config = read_config() if config is None else config
+    per_genre = config.get("genre_language")
+    if genre and isinstance(per_genre, dict) and per_genre.get(genre) in LANGUAGES:
+        return per_genre[genre]
+    value = config.get("language")
+    return value if value in (*LANGUAGES, "ask") else None
+
+
 def configured_tags(config: dict | None = None) -> list[str]:
     """The manual tag vocabulary, with DEFAULT_TAG guaranteed first.
 

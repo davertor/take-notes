@@ -5,13 +5,13 @@ license: MIT
 compatibility: Requires uv. Video sources also need yt-dlp and ffmpeg, plus network access; an optional Groq or OpenAI key enables Whisper for videos without captions.
 metadata:
   author: davertor
-  version: "1.6.0"
+  version: "1.8.0"
 # Claude Code extensions below — not in the agentskills.io spec, and read at the
 # top level rather than under `metadata`, which is where Claude Code looks.
 # `allowed-tools` stays comma-separated: the spec asks for spaces but marks the
 # field experimental ("support may vary"), and commas are what Claude Code
 # parses today. Do not "correct" either without testing in Claude Code first.
-argument-hint: "<url> [more-urls…] [focus] [--lang en|es] [--genre <name>] | --tags | --add-tag X | --remove-tag X | --retag | --theme [name]"
+argument-hint: "<url> [more-urls…] [focus] [--lang en|es] [--genre <name>] | --tags | --add-tag X | --remove-tag X | --retag | --theme [name] | --genre-lang <genre> <en|es>"
 allowed-tools: Bash, Read, WebFetch, AskUserQuestion
 disable-model-invocation: true
 ---
@@ -36,7 +36,7 @@ fi
 
 ## Step 0 — settings management short-circuits everything else
 
-`--tags`, `--add-tag`, `--remove-tag`, `--theme` and `--retag` manage the tag vocabulary, the colour palette or the notes already on disk instead of writing a note. If the invocation is one of them — as a flag or in words ("ponlo en petrol", "re-file my notes") — Read `references/settings.md`, do what it says, and **stop**: no source, no note, nothing else in this file applies.
+`--tags`, `--add-tag`, `--remove-tag`, `--theme`, `--genre-lang` and `--retag` manage the tag vocabulary, the colour palette, a genre's language or the notes already on disk instead of writing a note. If the invocation is one of them — as a flag or in words ("ponlo en petrol", "re-file my notes") — Read `references/settings.md`, do what it says, and **stop**: no source, no note, nothing else in this file applies.
 
 ## Step 1 — route to the right acquisition guide
 
@@ -80,11 +80,11 @@ This skill writes in **English or Spanish only**. Resolve which, in this order, 
 
 1. **`--lang en` or `--lang es` in the invocation.** Wins over everything, including a config set to `"ask"` — an explicit flag is not a question.
 2. **A language named in plain words** in the invocation ("take notes on this in English"). Same standing as the flag; if somehow both appear, the flag wins.
-3. **`~/take-notes/config.json`.** Read it. `"language": "en"` or `"es"` → use it. `"language": "ask"` → go to the question below.
+3. **`~/take-notes/config.json`.** Read it. A `genre_language` entry for the note's genre (`{"recipe": "es"}`) wins over `language`, even over `"ask"`: use it. Otherwise `"language": "en"` or `"es"` → use it, and `"ask"` → go to the question below. The genre is only known after Step 3's router, so when the invocation names no language and the config has `genre_language`, pick the genre first (print the router with `--lang en`), then settle the language.
 4. **Default: English.** No config, an unreadable one, or any other value — a broken config must never block the run.
 
 ```json
-{ "language": "es", "tags": ["Unknown", "AI", "Investing", "Engineering"], "theme": "notebook" }
+{ "language": "es", "genre_language": { "recipe": "es" }, "tags": ["Unknown", "AI", "Investing", "Engineering"], "theme": "notebook" }
 ```
 
 `--lang` with anything other than `en` or `es` is **not** an error to stop on, and must not be passed through: `render.py` silently falls back to English chrome for unknown codes, which would pair English furniture with prose in a third language. Say the value is unsupported, resolve from step 3 onward, and name what you used instead:

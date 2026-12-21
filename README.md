@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.6.0-ab2f19?style=flat-square&labelColor=191511" alt="Version 1.6.0">
+  <img src="https://img.shields.io/badge/version-1.8.0-ab2f19?style=flat-square&labelColor=191511" alt="Version 1.8.0">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-57503f?style=flat-square&labelColor=191511" alt="MIT license"></a>
   <img src="https://img.shields.io/badge/agents-any%20Agent%20Skills%20host-57503f?style=flat-square&labelColor=191511" alt="Compatible with any Agent Skills host">
   <img src="https://img.shields.io/badge/output-html%20%C2%B7%20md%20%C2%B7%20anki-57503f?style=flat-square&labelColor=191511" alt="Output: HTML, Markdown, Anki">
@@ -224,11 +224,24 @@ Override it for a single run with `--lang`, which beats the config — including
 /take-notes https://youtu.be/… --lang en
 ```
 
-Precedence is `--lang` → a language named in words ("…in English") → config →
-English. A missing or malformed config falls back to English rather than
+Precedence is `--lang` → a language named in words ("…in English") → the
+genre's entry in the config (below) → `language` → English. A missing or malformed config falls back to English rather than
 failing, and an unsupported `--lang` is reported rather than silently applied.
 When the source's language differs from the one used, the skill says so, so a
 Spanish video never quietly becomes English notes without a word.
+
+#### A language per genre
+
+A genre can have its own language, which beats `language`, even `"ask"`:
+
+```jsonc
+// ~/take-notes/config.json
+{ "language": "en", "genre_language": { "recipe": "es" } }
+```
+
+Edit it with `/take-notes --genre-lang recipe es`, drop it with
+`uv run skills/take-notes/scripts/languages.py --unset recipe`, or just say
+"escribe las recetas en español". Notes already written keep their language.
 
 ### Tags
 
