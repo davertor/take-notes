@@ -37,7 +37,7 @@ CI runs both, plus a check that the plugin manifests parse and their version mat
 Features gather on `dev` and reach `main` together, as one version:
 
 1. Open each feature or fix PR against `dev` (`gh pr create --base dev`) and squash-merge it there. Nothing is released.
-2. When `dev` holds what the next version should ship, open one PR from `dev` into `main` and merge it with a **merge commit**. A squash would leave one commit whose subject alone decides the bump.
+2. When the maintainer decides to publish, open one PR from `dev` into `main` and merge it with a **merge commit**. A squash would leave one commit whose subject alone decides the bump.
 3. After the release, bring `dev` up to the release commit: `git push origin main:dev`.
 
 A hotfix can go straight to `main`, which releases a patch; merge `main` back into `dev` after it. `main` stays the default branch because installs and the gallery's update check read it.

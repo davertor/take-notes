@@ -2,9 +2,9 @@
 
 Notes for AI agents working in this repo. The full contributor guide is [CONTRIBUTING.md](CONTRIBUTING.md); this file is the short list of things that are easy to get wrong from the outside.
 
-## Open feature PRs against `dev`
+## How we work: PRs into `dev`, releases by merging `dev` into `main`
 
-Work collects on `dev` and ships to `main` as one release, so a version carries every feature since the last one. `main` stays the default branch because installs (the plugin marketplace, `npx skills`) and the gallery's update check read it, so it holds released code only.
+Every change is a PR into `dev`. A version is published only when the maintainer decides to: one PR merges `dev` into `main`, and that merge is the release, carrying every feature since the last one. Open that release PR only when asked to publish. `main` stays the default branch because installs (the plugin marketplace, `npx skills`) and the gallery's update check read it, so it holds released code only.
 
 1. **A feature or fix PR targets `dev`**: `gh pr create --base dev`. Without `--base` the PR opens against `main`, and its merge cuts a release of its own. Squash-merge it, so it lands on `dev` as one Conventional Commit.
 2. **The release PR is `dev` → `main`, merged with a merge commit**: `gh pr merge --merge`. A squash leaves one commit whose subject alone decides the bump, and a subject like "Release" bumps nothing.
