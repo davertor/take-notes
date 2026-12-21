@@ -9,6 +9,11 @@ written by hand; the version and the tag come from `cz bump` — see
 
 ### Added
 
+- **Instagram, TikTok and Facebook are documented and fail with a reason.**
+  yt-dlp already reads their metadata, but they publish no captions, so a note
+  needs a Whisper key; without one `transcript.py` now says so instead of only
+  reporting a missing transcript. `references/social-video.md` covers what differs
+  there: a generic title, a description that is the post's text, no video ID.
 - **Recipes fill in what the video leaves out, and mark it.** A heat, a step
   time, an oven setting or a doneness cue the author never states used to be
   left blank under *Gaps*. The agent now looks for it (the author's own page,

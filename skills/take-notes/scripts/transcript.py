@@ -18,6 +18,7 @@ import shutil
 import sys
 import tempfile
 from pathlib import Path
+from urllib.parse import urlparse
 
 
 SCRIPT_DIR = Path(__file__).parent.resolve()
@@ -47,6 +48,24 @@ def youtube_id(url: str) -> str | None:
     """Video ID from a YouTube URL, so the notes can build ?t=<s>s deep links."""
     match = YOUTUBE_ID_RE.search(url or "")
     return match.group(1) if match else None
+
+
+# Platforms that publish no caption track at all, so a transcript there always
+# means Whisper. Keyed by hostname suffix.
+CAPTIONLESS_HOSTS = {
+    "instagram.com": "Instagram",
+    "tiktok.com": "TikTok",
+    "facebook.com": "Facebook",
+}
+
+
+def captionless_platform(url: str) -> str | None:
+    """Name of a platform that never ships captions, or None for any other URL."""
+    host = (urlparse(url or "").hostname or "").lower()
+    for suffix, name in CAPTIONLESS_HOSTS.items():
+        if host == suffix or host.endswith("." + suffix):
+            return name
+    return None
 
 
 MONTHS = (
@@ -132,6 +151,13 @@ def _selftest() -> int:
     assert youtube_id("https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=30s") == "dQw4w9WgXcQ"
     assert youtube_id("https://www.youtube.com/shorts/dQw4w9WgXcQ") == "dQw4w9WgXcQ"
     assert youtube_id("https://example.com/video.mp4") is None
+
+    assert captionless_platform("https://www.instagram.com/reel/DgYNEtdofrq/?hvrq=x") == "Instagram"
+    assert captionless_platform("https://instagram.com/p/abc/") == "Instagram"
+    assert captionless_platform("https://vm.tiktok.com/ZM123/") == "TikTok"
+    assert captionless_platform("https://www.youtube.com/watch?v=dQw4w9WgXcQ") is None
+    assert captionless_platform("https://notinstagram.com/reel/x") is None
+    assert captionless_platform("/Users/me/instagram.com.mp4") is None
 
     assert duration_seconds({"duration": 120}, []) == 120.0
     assert duration_seconds({}, [{"start": 0, "end": 42.5}]) == 42.5
@@ -369,6 +395,14 @@ def _run(args, work: Path, ephemeral: bool) -> int:
                     print(f"[transcript] whisper fallback failed: {exc}", file=sys.stderr)
 
     if not segments:
+        platform = captionless_platform(args.source)
+        if platform:
+            print(
+                f"[transcript] {platform} publishes no captions, so a transcript needs a "
+                f"Whisper API key (see {SCRIPT_DIR / 'setup.py'}). Its post text is not "
+                "a substitute for the audio.",
+                file=sys.stderr,
+            )
         print(
             "[transcript] no transcript available — captions were missing and Whisper was "
             "unavailable or failed. Do not write notes from metadata alone.",

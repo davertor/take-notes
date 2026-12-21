@@ -46,6 +46,7 @@ Match **top to bottom and stop at the first row that fits** — arXiv, Slides an
 
 | Source | Read |
 |---|---|
+| `instagram.com`, `tiktok.com` or `facebook.com` video — a reel, a clip | `references/social-video.md` |
 | YouTube URL, any other video URL yt-dlp supports, or a local media file | `references/youtube.md` |
 | `arxiv.org` (or an `ar5iv` / arXiv DOI link) — a paper | `references/arxiv.md` |
 | `docs.google.com/presentation/...` — a slide deck | `references/slides.md` |
