@@ -26,12 +26,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-SCRIPT_DIR = Path(__file__).resolve().parent
-if str(SCRIPT_DIR) not in sys.path:
-    sys.path.insert(0, str(SCRIPT_DIR))
-from config import get_config  # noqa: E402
-
-
 REQUIRED_BINARIES = ["ffmpeg", "ffprobe", "yt-dlp"]
 CONFIG_DIR = Path.home() / ".config" / "watch"
 CONFIG_FILE = CONFIG_DIR / ".env"
@@ -46,16 +40,11 @@ ENV_TEMPLATE = """# /watch API configuration
 # Get a Groq key:  https://console.groq.com/keys
 # Get an OpenAI key:  https://platform.openai.com/api-keys
 #
-# Leave both blank to disable Whisper — /watch will still work, but videos
-# without native captions will come back frames-only.
+# Leave both blank to disable Whisper: videos with native captions still work,
+# and videos without them cannot be transcribed.
 
 GROQ_API_KEY=
 OPENAI_API_KEY=
-
-# Default watch behavior (the /watch first-run wizard sets this for you).
-# Allowed values: transcript | efficient | balanced | token-burner
-# Keep the value on its own line with no trailing comment.
-# WATCH_DETAIL=balanced
 """
 
 
@@ -241,7 +230,6 @@ def _status() -> dict:
 
     can_proceed = (not missing) and (has_key or setup_complete)
 
-    cfg = get_config()
     return {
         "status": status,
         "can_proceed": can_proceed,
@@ -251,7 +239,6 @@ def _status() -> dict:
         "whisper_backend": backend,
         "has_api_key": has_key,
         "config_file": str(CONFIG_FILE),
-        "watch_detail": cfg["detail"],
         "platform": platform.system(),
     }
 
@@ -346,7 +333,7 @@ def cmd_install() -> int:
     print("    GROQ_API_KEY=...    (preferred — cheaper, faster; get one at console.groq.com/keys)")
     print("    OPENAI_API_KEY=...  (fallback; get one at platform.openai.com/api-keys)")
     print("")
-    print("  Without a key, /watch still works but videos without captions come back frames-only.")
+    print("  Without a key, videos with native captions still work; videos without them cannot be transcribed.")
     return 3
 
 
