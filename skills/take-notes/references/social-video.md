@@ -6,7 +6,7 @@ Acquisition only. Return the fields listed in SKILL.md Step 1 and go back there 
 
 ## What differs
 
-yt-dlp reads these platforms without a login, but they publish **no caption track**. A transcript always comes from Whisper, so the API key from `youtube.md`'s Preflight is required, not optional. Without one, `transcript.py` exits 1 and names the platform; report that and stop. The post's text is never a substitute for the audio.
+yt-dlp reads these platforms without a login, but they publish **no caption track**. A transcript always comes from the transcription backend, so the backend `youtube.md`'s Preflight encourages is required, not optional: `--transcription local` on an Apple Silicon Mac, or an API key. Without one, `transcript.py` exits 1 and names the platform; report that and stop. The post's text is never a substitute for the audio.
 
 - **The title is generic** (`Video by <account>`). Name the note after the subject the description gives, and keep the account as the byline.
 - **The description is the post's text**, often with quantities, or a pointer to an app or link that holds the full recipe. It is a companion like any description: use it as `## Extract` says, and treat a recipe it only points to as a *Gap*, never as something to guess.

@@ -18,8 +18,12 @@ Worth knowing before you install anything that an AI agent can invoke:
 - **It never runs on its own.** `disable-model-invocation: true` and the Codex
   equivalent in `agents/openai.yaml` mean the agent cannot trigger it from a URL
   you happen to mention — only an explicit `/take-notes` does.
-- **Optional API keys** (Groq or OpenAI, for Whisper on videos without captions)
-  are read from `~/.config/watch/.env` and sent only to that provider. Nothing
+- **Optional API keys** (Groq, OpenRouter or OpenAI, to transcribe videos without
+  captions) are read from the environment or `~/take-notes/.env` — and from
+  `~/.config/watch/.env`, where earlier versions kept them — and sent only to that
+  provider. `setup.py --set-key` prompts for them hidden, so they never pass
+  through the agent. The `local` backend sends nothing: it runs parakeet-mlx,
+  pinned and fetched by `uvx`, and downloads its model from Hugging Face. Nothing
   else leaves your machine except the fetches needed to acquire the source.
 
 ## Notes are derived from other people's work

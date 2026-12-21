@@ -17,7 +17,7 @@ No build, no virtualenv, no install step. `uv` provisions Python per script.
 Each script with non-trivial logic carries its own asserts behind `--selftest`; that is the whole test suite, and all of them must pass before a PR:
 
 ```sh
-for s in render notes gallery export transcript tags languages retag slides themes genres structured; do
+for s in render notes gallery export transcript transcription whisper setup tags languages retag slides themes genres structured; do
   uv run skills/take-notes/scripts/$s.py --selftest
 done
 ```

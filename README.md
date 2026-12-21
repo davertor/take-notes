@@ -81,7 +81,7 @@ It runs only when you call it. A URL you mention in conversation does not start 
 | | |
 |---|---|
 | **YouTube** | any video URL, including the many non-YouTube sites yt-dlp supports |
-| **Instagram, TikTok, Facebook** | reels and clips; they have no captions, so they need a Whisper key |
+| **Instagram, TikTok, Facebook** | reels and clips; they have no captions, so they need a transcription backend: local Parakeet on a Mac, or an API key |
 | **Local media** | video or audio already on disk |
 | **Web articles** | blog posts, docs pages, news articles |
 | **arXiv papers** | full text via arXiv's HTML rendering, not just the abstract |
@@ -289,7 +289,7 @@ npx skills add davertor/take-notes -g -a claude-code   # one agent only
 |---|---|
 | [**uv**](https://docs.astral.sh/uv/) | runs the scripts; provisions its own Python, no separate install |
 | **yt-dlp + ffmpeg** | video sources only; `scripts/setup.py` installs them via Homebrew on macOS |
-| **Whisper API key** | optional, only for videos without captions; Groq or OpenAI, read from `~/.config/watch/.env` |
+| **Transcription** | only for videos without captions: a Groq, OpenRouter or OpenAI key in `~/take-notes/.env`, or Parakeet on an Apple Silicon Mac after `/take-notes --transcription local` |
 
 Web articles need none of the above, because that path uses the agent's fetch tool. Google Slides needs only `uv`: the deck reader is standard library and needs no API key.
 
