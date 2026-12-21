@@ -302,6 +302,14 @@ article { max-width: var(--measure); margin-inline: auto; padding: 2.5rem 3rem 0
   letter-spacing: calc(.08em * var(--label-tracking)); text-transform: var(--label-case); vertical-align: middle;
 }
 .time { background: var(--pen); color: var(--paper); }
+/* Marks a value the agent filled in rather than the author stated. Outlined,
+   not filled, so it reads as provisional beside the solid .time. */
+.auto {
+  display: inline-block; margin: 0 .2em; padding: 0 .3em;
+  font: 600 .85em/1.4 var(--font-ui); font-style: normal; vertical-align: .05em;
+  color: var(--pen); border: var(--border) dashed var(--pen); border-radius: 999px;
+  cursor: help;
+}
 .setting { border: var(--border) solid var(--rule); color: var(--ink-70); border-radius: var(--radius); }
 
 /* A run of figures — the gallery — lays out two up. */
@@ -360,6 +368,7 @@ footer a { color: inherit; text-decoration-color: var(--rule); }
   #body > section { break-inside: avoid; }
   .steps > li { break-inside: avoid; }
   .time { border: 1pt solid #000; }
+  .auto { border: 1pt dashed #000; color: #000; }
   #body > section:first-of-type > p:first-of-type::first-letter { font-size: inherit; float: none; color: inherit; padding: 0; }
   footer { padding: .8rem 0 0; }
 }

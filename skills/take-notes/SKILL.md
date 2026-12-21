@@ -139,7 +139,7 @@ Now Read the contract at the path the table gives. It holds two things: `## Extr
 
 ### Complete the extraction
 
-Step 1 fetched every source the same way, whatever it turns out to be. A genre's own facts often live somewhere else — a recipe's quantities in the video description or in the page's structured data — so before writing, work through the contract's `## Extract`: run the extra fetches it names, and take each field from the first place it lists that has it. A field still missing afterwards is **never estimated**; it goes where the contract says gaps go. A contract without `## Extract` (a user genre written before it existed) needs nothing extra: write from what Step 1 returned.
+Step 1 fetched every source the same way, whatever it turns out to be. A genre's own facts often live somewhere else — a recipe's quantities in the video description or in the page's structured data — so before writing, work through the contract's `## Extract`: run the extra fetches it names, and take each field from the first place it lists that has it. A field still missing afterwards is **never estimated** unless the contract allows a marked fill; it goes where the contract says gaps go. A contract without `## Extract` (a user genre written before it existed) needs nothing extra: write from what Step 1 returned.
 
 With several sources, `references/combining.md` § Read applies before you write.
 

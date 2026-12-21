@@ -7,11 +7,11 @@ when: a dish — ingredients with quantities and a method with times
 
 # Genre — recipe
 
-The body contract for a source that is **a dish**: ingredients with quantities and a method with times. The note is a page in the user's own cookbook — kept to cook from, and found again months later by what kind of dish it is and how long it takes. It is not a study note about cooking: no takeaway, no glossary. Everything in SKILL.md's `## Rules` still applies.
+The body contract for a source that is **a dish**: ingredients with quantities and a method with times. The note is a page in the user's own cookbook — kept to cook from, and found again months later by what kind of dish it is and how long it takes. It is not a study note about cooking: no takeaway, no glossary.
 
-Pass `--genre recipe` in Step 5. The template lifts the card and the ingredients out of the body on its own, numbers the steps, and puts a video's timestamps in the margin — never write step numbers.
+Pass `--genre recipe` in Step 5. The template lifts the card and the ingredients out of the body on its own, numbers the steps, and puts a video's timestamps in the margin: write each step without a number.
 
-**Never invent a fact the source did not state.** A time, a quantity, a pan size or a temperature the author left out is written as missing, never estimated — and listed under *Gaps*. The one field you assign yourself is the category, from the closed list below, the same way you pick a tag.
+**What the author stated is the recipe**, copied as said. You assign two things yourself: the category, from the closed list under *Sections*, and the marked fills of *Filling the method*.
 
 ## Extract
 
@@ -44,6 +44,18 @@ Then take each field from the **first** place in its row that has it:
 - **Several dishes in one source.** The components of one dish (the dough and the filling, a main and its sauce) are one recipe, an `<h3>` per component. Separate dishes (a video of three weeknight dinners) are one note each: one Step 5 run per dish, titled with the dish's name, each with only its own steps and timestamps. A focus that names one dish narrows it to that one.
 - **No quantities anywhere** — still a recipe. Each ingredient line says what the source said (*a handful of*), and *Gaps* names what it leaves open.
 
+## Filling the method
+
+Extraction can leave the method short of what a cook needs at the stove: a heat, a step time, an oven setting, a pan size, a doneness cue. Fill those, and the card's *Active time*, *Total time* and *Setup*. Ingredient quantities stay exactly as the source gave them, vague ones included (*a handful of*): a guessed gram makes a different dish.
+
+1. **Look, in order:** the author's own page for the same recipe when the source links one (via `WebFetch`) → the source's own text elsewhere → the standard method for that exact dish, from cooking knowledge.
+2. **Mark every fill** with `<span class="auto" title="…">✦</span>` right after the filled value, in a step or a card `<dd>`. The `title` names what was added and its basis in a few words (*Heat: typical for this dish*). The mark follows the value and leaves the author's words untouched.
+3. **Log every fill in *Gaps***, one line each, opening with the mark: `<li><span class="auto">✦</span> <strong>Step 4 heat</strong> — medium, typical for this dish; the author gives none</li>`. Name a fetched page as the basis; call knowledge *typical for this dish*. Close *Gaps* with the legend `<p><span class="auto">✦</span> Filled in by the agent: not in the original recipe.</p>`. Any mark makes *Gaps* mandatory.
+4. **Ground every fill.** Prefer a range or a cue to false precision (*6–8 min, until golden*). What you cannot ground stays *Not stated* and goes to *Gaps* without a mark.
+5. **The source wins.** A fill occupies a blank only: if the author says 10 min, the step says 10 min.
+
+Done when every step that uses heat names one, every timed action has a time or a doneness cue, the *Setup* the method depends on is on the card, and every mark has its line in *Gaps*.
+
 ## Sections
 
 Mandatory, in this order:
@@ -55,10 +67,10 @@ Mandatory, in this order:
 
    | Field | What goes in it |
    |---|---|
-   | *Category* | one of the list below — the only field you choose |
+   | *Category* | one of the list below, assigned by you |
    | *Yield* | in the source's own words: *4 servings*, *1 loaf*, *24 cookies*, *2 jars* |
    | *Active time* | hands-on time — what decides whether you cook it on a weekday |
-   | *Total time* | wall-clock start to plate, rests and proofs included; stated by the source, or the sum of times it states — never an estimate |
+   | *Total time* | wall-clock start to plate, rests and proofs included |
    | *Setup* | what success depends on beyond the ingredients: oven °C and mode, pan or tin size, appliance. Just the equipment that changes the result |
 
    **Then the category's own fields**, from this table — only those the source actually gives:
@@ -83,7 +95,7 @@ Mandatory, in this order:
      <dt>Proof</dt><dd>2 h</dd>
    </dl>
    ```
-3. `<h2>Ingredients</h2>` — a `<ul class="ingredients">`, quantity in `<strong>`, then the ingredient and its state: `<li><strong>200 g</strong> flour, sifted</li>`. The state matters as much as the amount — *very ripe*, *room temperature*, *melted*. **Keep the source's units and never convert them**: a cup of flour and a cup of sugar weigh different things, and a guessed gram is an invented fact. When the dish has components (the dough, the filling), an `<h3>` per component, each with its own `<ul class="ingredients">`.
+3. `<h2>Ingredients</h2>` — a `<ul class="ingredients">`, quantity in `<strong>`, then the ingredient and its state: `<li><strong>200 g</strong> flour, sifted</li>`. The state matters as much as the amount — *very ripe*, *room temperature*, *melted*. **Keep the source's units as written**: a cup of flour and a cup of sugar weigh different things, so a converted gram is a guess. When the dish has components (the dough, the filling), an `<h3>` per component, each with its own `<ul class="ingredients">`.
 4. `<h2>Steps</h2>` — an `<ol class="steps">`, one `<li>` per step, 6–15 steps:
 
    ```html
@@ -96,13 +108,13 @@ Mandatory, in this order:
 Optional — include only when the source actually earns it, never as an empty heading:
 
 - `<h2>Gallery</h2>` — up to 6 `<figure><img src="…" alt="…"><figcaption>…</figcaption></figure>` with the source's own photos of the stages or the finished dish (`web.md` returns them; verify each URL serves an image). For a video, skip it: the poster is in the masthead and every step already links to its minute.
-- `<h2>Gaps</h2>` — what you would trip over cooking from the source: amounts never measured (*a glass*, *a splash*), a missing tin size, no doneness test, times that contradict each other, a step skipped on screen. One `<li>` each, saying what is missing and what it decides. Name the gap; never fill it with a number of your own.
+- `<h2>Gaps</h2>` — what you would trip over cooking from the source: amounts never measured (*a glass*, *a splash*), a missing tin size, no doneness test, times that contradict each other, a step skipped on screen. One `<li>` each, saying what is missing and what it decides. Filled values are logged here as *Filling the method* says.
 
 ## Blocks
 
 The genre's class vocabulary — the one exception to `## Rules`' "no classes":
 
 - `facts` on the card's `<dl>`, `ingredients` on each ingredient `<ul>`, `steps` on the method `<ol>`. The template lifts **the section** that holds each one, so each belongs to exactly one section — *Ingredients* may hold several `ul.ingredients`, one per component.
-- `<span class="time">` and `<span class="setting">` inside a step. Nothing else: no inline `style`, no other classes.
+- `<span class="time">` and `<span class="setting">` inside a step, and `<span class="auto" title="…">✦</span>` for an agent fill, in a step, a card `<dd>` or *Gaps*. Nothing else: no inline `style`, no other classes.
 
-Language: headings and card labels in the note's language — *Descripción, Ficha, Ingredientes, Pasos, Trucos, Galería, Errores detectados*; *Categoría, Rinde, Tiempo activo, Tiempo total, Montaje*, and *Desayuno, Entrante, Principal, Guarnición, Picoteo, Postre, Pan y masas, Salsa y conserva, Bebida*. Structure unchanged.
+Language: headings and card labels in the note's language — *Descripción, Ficha, Ingredientes, Pasos, Trucos, Galería, Errores detectados*; *Categoría, Rinde, Tiempo activo, Tiempo total, Montaje*, and *Desayuno, Entrante, Principal, Guarnición, Picoteo, Postre, Pan y masas, Salsa y conserva, Bebida*. Structure unchanged. The icon's legend reads *Rellenado por el agente: no figura en la receta original*, and each mark's `title` is in Spanish too.

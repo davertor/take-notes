@@ -14,6 +14,14 @@ written by hand; the version and the tag come from `cz bump` — see
   needs a Whisper key; without one `transcript.py` now says so instead of only
   reporting a missing transcript. `references/social-video.md` covers what differs
   there: a generic title, a description that is the post's text, no video ID.
+- **Recipes fill in what the video leaves out, and mark it.** A heat, a step
+  time, an oven setting or a doneness cue the author never states used to be
+  left blank under *Gaps*. The agent now looks for it (the author's own page,
+  then the standard method for that dish) and writes it into the step, each
+  value followed by a dashed ✦ badge that says it is not in the original recipe;
+  *Gaps* lists every fill with its basis and closes with the icon's legend.
+  Ingredient quantities are still never estimated, and a fill never overrides
+  something the author said.
 
 ### Changed
 
