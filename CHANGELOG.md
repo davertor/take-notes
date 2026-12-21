@@ -7,6 +7,14 @@ written by hand; the version and the tag come from `cz bump` — see
 
 ## [Unreleased]
 
+### Added
+
+- **Instagram, TikTok and Facebook are documented and fail with a reason.**
+  yt-dlp already reads their metadata, but they publish no captions, so a note
+  needs a Whisper key; without one `transcript.py` now says so instead of only
+  reporting a missing transcript. `references/social-video.md` covers what differs
+  there: a generic title, a description that is the post's text, no video ID.
+
 ### Changed
 
 - **Features gather on `dev` and ship together.** Feature and fix PRs now
