@@ -5,6 +5,16 @@ All notable changes to this project are documented here, in the
 written by hand; the version and the tag come from `cz bump` — see
 [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## [Unreleased]
+
+### Changed
+
+- **Features gather on `dev` and ship together.** Feature and fix PRs now
+  target `dev`, where nothing is released; one PR from `dev` into `main`,
+  merged with a merge commit, releases them as a single version. `main` stays
+  the default branch and only ever holds released code, so installs never pick
+  up work in progress.
+
 ## [1.8.0]
 
 ### Added

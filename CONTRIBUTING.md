@@ -44,8 +44,17 @@ matches `SKILL.md`'s.
 
 ## Releases
 
-Cut by CI when a PR merges into `main`, never inside the feature branch and
-never by hand. [`.github/workflows/release.yml`](.github/workflows/release.yml)
+Feature and fix PRs target **`dev`** (`gh pr create --base dev`) and are
+squash-merged there; nothing is released. When `dev` holds what the next
+version should ship, one PR from `dev` into `main`, merged with a **merge
+commit** (not a squash, or its one subject decides the bump), releases all of
+it as a single version. Afterwards `git push origin main:dev` brings `dev` up
+to the release commit. A hotfix can still go straight to `main` and releases a
+patch; merge `main` back into `dev` after it. `main` stays the default branch
+because installs and the gallery's update check read it.
+
+The release is cut by CI when a PR merges into `main`, never inside the feature
+branch and never by hand. [`.github/workflows/release.yml`](.github/workflows/release.yml)
 runs, on the merge:
 
 ```sh
@@ -69,9 +78,10 @@ configuration is in [`.cz.toml`](.cz.toml).
 commitizen is told not to touch it, because the entries here are prose
 explaining what changed and why, and the generated form is a list of commit
 subjects. Since the bot cuts the version on merge, an entry written afterwards
-lands in a commit the tag does not contain — so add the section to the PR under
-the version the merge will produce. `cz bump --dry-run --yes` prints that
-number, and `cz changelog --dry-run` groups the commits as a checklist.
+lands in a commit the tag does not contain — so each PR into `dev` adds its
+entry under `## [Unreleased]`, and the release PR renames that heading to the
+number `cz bump --dry-run --yes` prints on `dev`. `cz changelog --dry-run`
+groups the commits as a checklist.
 
 ## House rules
 

@@ -4,21 +4,43 @@ Notes for AI agents working in this repo. The full contributor guide is
 [CONTRIBUTING.md](CONTRIBUTING.md) — this file is the short list of things that
 are easy to get wrong from the outside.
 
+## Open feature PRs against `dev`, never `main`
+
+Work collects on `dev` and ships to `main` as one release, so a version carries
+every feature since the last one.
+
+- **A feature or fix PR targets `dev`**: `gh pr create --base dev`. `main` is
+  the default branch, so leaving out `--base` opens it against `main` and the
+  merge cuts a release of its own. Squash-merge it, so it lands on `dev` as one
+  Conventional Commit.
+- **The release PR is `dev` → `main`, merged with a merge commit**
+  (`gh pr merge --merge`). A squash leaves one commit whose subject alone
+  decides the bump, and a subject like "Release" bumps nothing.
+- **After the release, fast-forward `dev`** to the bot's `chore(release)`
+  commit: `git push origin main:dev`.
+- **A hotfix may go straight to `main`** and releases a patch on merge. Merge
+  `main` back into `dev` afterwards.
+
+`main` stays the default branch because installs (the plugin marketplace,
+`npx skills`) and the gallery's update check read it: it must only ever hold
+released code.
+
 ## Cut the release, or the version never moves
 
 **A feature branch does not touch the version by hand, and neither do you.**
-`.github/workflows/release.yml` runs `cz bump` when a PR is merged into `main`,
-and only then: it reads the Conventional Commits since the last tag, decides
+`.github/workflows/release.yml` runs `cz bump` when a PR is merged into `main`
+— the release PR from `dev`, or a hotfix — and only then: it reads the Conventional Commits since the last tag, decides
 patch / minor / major, rewrites the version in all five places that mirror it,
 commits `chore(release): X.Y.Z`, tags, and pushes. A PR carrying only `docs`,
 `chore`, `ci`, `style`, `refactor` or `test` releases nothing and passes — those
 changes ship with the next `feat` or `fix`.
 
-**Put the CHANGELOG entry in the PR itself**, under the version the merge will
-produce. The bot cuts the version but cannot write prose, so an entry written
-after the fact lands in a commit the tag does not contain.
-`uvx --from commitizen cz bump --dry-run --yes` prints the number the merge will
-produce, and `cz changelog --dry-run` groups the commits to write from.
+**Put the CHANGELOG entry in the PR itself**, under `## [Unreleased]` on
+`dev`. The release PR renames that heading to the number
+`uvx --from commitizen cz bump --dry-run --yes` prints on `dev`, which reads
+every commit since the last tag. The bot cuts the version but cannot write
+prose, so an entry written after the fact lands in a commit the tag does not
+contain. `cz changelog --dry-run` groups the commits to write from.
 
 **A commit pushed straight to `main` does not get a release of its own.** It
 stays unreleased and rides the bump that follows the next merged PR, which is
