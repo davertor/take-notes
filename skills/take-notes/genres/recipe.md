@@ -22,6 +22,57 @@ size or a temperature the author left out is written as missing, never
 estimated — and listed under *Gaps*. The one field you assign yourself is the
 category, from the closed list below, the same way you pick a tag.
 
+## Extract
+
+What a recipe needs is quantities, times and yield, and Step 1's generic
+fetch is the worst place to get them: a transcript says *a splash of oil*,
+and `WebFetch` is a model that can paraphrase *200 g* away. Before writing,
+gather them from where they are stated most exactly.
+
+1. **A web page — its structured data.** Most recipe sites embed a
+   schema.org `Recipe` for search engines:
+
+   ```bash
+   uv run "${SKILL_DIR}/scripts/structured.py" "<url>"
+   ```
+
+   Exit 0 prints it: ingredients verbatim, instructions, yield, times,
+   category, cuisine, nutrition, image. Exit 3 (the page has none) or 2 (the
+   fetch failed, usually bot protection) is not a failure — go on with what
+   `web.md` returned.
+2. **A video — its description and chapters.** `transcript.py` already
+   printed them under `## Description` and `## Chapters`. Cooking channels
+   write the exact quantities in the description, and a short video (a reel,
+   a short) often carries the whole recipe there. Chapters mark where each
+   step starts. The description completes the transcript; it never replaces
+   it.
+
+Then take each field from the **first** place in its row that has it:
+
+| Field | From, in order |
+|---|---|
+| Ingredients — quantity, unit, state, component | structured *Ingredients* → the page's own recipe card → the video description → the transcript |
+| Steps — action, time, heat, the cue it is done, the warning | the page's text or the transcript, which carry the cues and warnings → structured *Instructions* for order and times |
+| *Yield* | structured *Yield* → the source's text |
+| *Total time* | structured *Total time* → the source's text → the sum of the times it states |
+| *Active time* | the source's own words → structured *Prep time*, only when the source says nothing else |
+| *Setup* — oven °C and mode, tin size, appliance | the text or transcript → structured *Tools* |
+| Tips — substitutions, storage, make-ahead | the author's notes around the recipe, the transcript |
+| *Cuisine*, *Diet*, *Nutrition* | structured data, or a claim the source makes in words |
+| Gallery photos | the images `web.md` returned → structured *Image* |
+
+- **Two places disagree** — the structured data says 200 g, the author says
+  250 g on camera: the author's own words in the primary source win, and the
+  disagreement goes in *Gaps*. Structured data is often filled in by a plugin
+  after the fact.
+- **Several dishes in one source.** The components of one dish (the dough and
+  the filling, a main and its sauce) are one recipe, an `<h3>` per component.
+  Separate dishes (a video of three weeknight dinners) are one note each: one
+  Step 5 run per dish, titled with the dish's name, each with only its own
+  steps and timestamps. A focus that names one dish narrows it to that one.
+- **No quantities anywhere** — still a recipe. Each ingredient line says what
+  the source said (*a handful of*), and *Gaps* names what it leaves open.
+
 ## Sections
 
 Mandatory, in this order:

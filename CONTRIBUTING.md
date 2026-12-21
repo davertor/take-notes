@@ -20,7 +20,7 @@ There is no test suite. Each script with non-trivial logic carries its own
 asserts behind `--selftest`, and all of them must pass before a PR:
 
 ```sh
-for s in render notes gallery export transcript tags retag slides themes genres; do
+for s in render notes gallery export transcript tags retag slides themes genres structured; do
   uv run skills/take-notes/scripts/$s.py --selftest
 done
 ```
@@ -188,8 +188,9 @@ without `when` is on request only (`--genre <name>`). Users add genres under
 
 Adding a **bundled genre** means:
 
-1. `genres/<name>.md` — the front-matter above, then **only the genre's own
-   sections**, in the voice of the other contracts, plus the class vocabulary
+1. `genres/<name>.md` — the front-matter above, then `## Extract` (the
+   facts the genre needs and where to get them beyond Step 1's fetch), then
+   **only the genre's own sections**, in the voice of the other contracts, plus the class vocabulary
    the template styles (the one exception to "no classes"). The only rule
    every genre shares is that the body opens with a `<p>`, which the gallery
    card quotes. Add the name to `BUNDLED_ORDER` in

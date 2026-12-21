@@ -17,6 +17,15 @@ Everything in SKILL.md's `## Rules` still applies.
 Leave `--genre` off in Step 5, or pass `--genre offprint`; the offprint is what
 the renderer writes when told nothing.
 
+## Extract
+
+Nothing beyond Step 1: the body is the argument. While reading, mark the claims
+and what the source offers in support of each — *Key points* needs both, and a
+claim with no support belongs in *Going deeper*. For a video, the
+`## Chapters` that `transcript.py` printed are the first candidate for the
+outline's spine; the description is for links and names, never for content the
+talk did not say.
+
 ## Sections
 
 Mandatory, in this order:

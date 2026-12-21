@@ -22,7 +22,8 @@ uv run "${SKILL_DIR}/scripts/transcript.py" "<url-or-path>"
 ```
 
 Prints the title, channel, duration, published date, views, thumbnail, YouTube
-video ID, and the timestamped transcript. Native captions when the source has
+video ID, chapters and description when the source has them, and the
+timestamped transcript. Native captions when the source has
 them, Whisper on audio-only when it doesn't. Frames are never extracted: notes
 come from what is said, and frames are where the token cost lives.
 
@@ -53,7 +54,14 @@ parenthesised form is only there for you to read.
 | thumbnail | `**Thumbnail:**` — omitted when yt-dlp doesn't report one |
 | caption language | `**Caption track:**` — note it in *Going deeper* when machine-translated |
 | canonical URL + video ID | `**Video ID:**` line, which also gives the `?t=<seconds>s` deep-link form |
+| chapters | `## Chapters` — one line per chapter with its start in seconds; absent when the video has none |
+| description | the `## Description` fenced block, verbatim; absent when the video has none |
 | body | everything in the `## Transcript` fenced block |
+
+The description and chapters are **companions, never the body**. They can hold
+details the speech skips, such as exact figures or links, and the genre's
+contract says when to draw on them. With no transcript the Failure rule below
+still applies: exit 1 means stop, never notes from the title and description.
 
 The video ID is what makes the timestamped outline clickable, and what
 switches Step 5's renderer to the two-pane video layout — carry it back.

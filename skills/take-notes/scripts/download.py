@@ -189,6 +189,30 @@ def _is_translated(tracks: dict, lang: str) -> bool:
     return lang.split("-")[0].lower() != spoken
 
 
+def _clean_description(raw: object) -> str | None:
+    """The description as yt-dlp gave it, or None when absent, blank or not text."""
+    if isinstance(raw, str) and raw.strip():
+        return raw
+    return None
+
+
+def _clean_chapters(raw: object) -> list[dict]:
+    """yt-dlp chapters reduced to {start_time, title}; malformed entries dropped."""
+    if not isinstance(raw, list):
+        return []
+    chapters = []
+    for entry in raw:
+        if not isinstance(entry, dict):
+            continue
+        start, title = entry.get("start_time"), entry.get("title")
+        if isinstance(start, bool) or not isinstance(start, (int, float)) or start < 0:
+            continue
+        if not isinstance(title, str) or not title.strip():
+            continue
+        chapters.append({"start_time": start, "title": title.strip()})
+    return chapters
+
+
 def _read_info(info_path: Path, url: str) -> dict:
     info: dict = {}
     if info_path.exists():
@@ -203,6 +227,10 @@ def _read_info(info_path: Path, url: str) -> dict:
                 "view_count": raw.get("view_count"),
                 "thumbnail": raw.get("thumbnail"),
                 "url": raw.get("webpage_url") or url,
+                # Companions to the transcript: creators often put exact figures
+                # (quantities, links, timestamps) here that the speech glosses over.
+                "description": _clean_description(raw.get("description")),
+                "chapters": _clean_chapters(raw.get("chapters")),
             }
         except Exception as exc:
             print(f"[watch] info.json parse failed: {exc}", file=sys.stderr)

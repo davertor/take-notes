@@ -16,6 +16,17 @@ still applies; this file only replaces `## Sections`.
 Pass `--genre fieldguide` in Step 5. The template numbers sections and entries
 itself — never write the numbers.
 
+## Extract
+
+Before writing, list the **axes** the source compares the things on — they
+become the matrix's columns — and, for each thing, its name, what it is, its
+value on every axis and its official URL. A value the source does not give
+stays a dash in the matrix, never a guess.
+
+Price, licence and status go stale first. When the source states them, confirm
+each against the official page with `WebFetch`; when the two disagree, the
+official page wins, and *Going deeper* says what changed and the date checked.
+
 ## Sections
 
 Mandatory, in this order:

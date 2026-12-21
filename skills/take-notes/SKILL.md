@@ -208,12 +208,23 @@ invocation, or a request in words ("write it as a recipe", "hazla como guía")
 than the default, the same rule as for tags. With several sources the genre
 comes from the set as a whole, not from the first URL.
 
-Now Read the contract at the path the table gives. It holds the sections for
-Step 4 and nothing else — `## Rules` still applies in full. Say which genre
-you chose in the same short line as the language and the tag, only when it is
-not the offprint:
+Now Read the contract at the path the table gives. It holds two things:
+`## Extract`, the facts this genre needs and where they live, and the sections
+for Step 4 — `## Rules` still applies in full. Say which genre you chose in the
+same short line as the language and the tag, only when it is not the offprint:
 
 > Writing in Spanish per your config, filed under **Cooking**, as a **recipe**.
+
+### Complete the extraction
+
+Step 1 fetched every source the same way, whatever it turns out to be. A
+genre's own facts often live somewhere else — a recipe's quantities in the
+video description or in the page's structured data — so before writing, work
+through the contract's `## Extract`: run the extra fetches it names, and take
+each field from the first place it lists that has it. A field still missing
+afterwards is **never estimated**; it goes where the contract says gaps go. A
+contract without `## Extract` (a user genre written before it existed) needs
+nothing extra: write from what Step 1 returned.
 
 With several sources, `references/combining.md` § Read applies before you write.
 

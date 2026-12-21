@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SKILL = ROOT / "skills/take-notes/SKILL.md"
 CHANGELOG = ROOT / "CHANGELOG.md"
 REFERENCES = ROOT / "skills/take-notes/references"
+GENRES = ROOT / "skills/take-notes/genres"
 CODEX_AGENT = ROOT / "skills/take-notes/agents/openai.yaml"
 
 # Rules the output rests on, each dropped without a single assert firing.
@@ -105,7 +106,19 @@ def main() -> int:
             "from genres/*.md front-matter; edit the `when:` there instead"
         )
 
-    # 7. The version that ships is a version someone can read the notes for.
+    # 7. Every bundled genre says what to extract before what to write: Step 3
+    #    sends the agent to `## Extract` before Step 4, and a contract without
+    #    one silently falls back to Step 1's generic fetch.
+    if "`## Extract`" not in skill:
+        errors.append("SKILL.md Step 3 no longer sends the agent to a contract's `## Extract`")
+    for contract in sorted(GENRES.glob("*.md")):
+        text = contract.read_text(encoding="utf-8")
+        if "\n## Extract\n" not in text:
+            errors.append(f"genres/{contract.name} has no `## Extract` section")
+        elif text.index("\n## Extract\n") > text.index("\n## Sections\n"):
+            errors.append(f"genres/{contract.name} puts `## Extract` after `## Sections` — extraction comes first")
+
+    # 8. The version that ships is a version someone can read the notes for.
     version = re.search(r'^\s*version:\s*"([^"]+)"', skill, re.M)
     if version is None:
         errors.append("SKILL.md has no `version:` in its frontmatter")
