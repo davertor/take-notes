@@ -132,7 +132,7 @@ def main() -> int:
         print(f"drift: {e}", file=sys.stderr)
     if errors:
         print(
-            f"\n{len(errors)} broken invariant(s). See CONTRIBUTING.md § The four things "
+            f"\n{len(errors)} broken invariant(s). See CONTRIBUTING.md § The things "
             "that will bite you.",
             file=sys.stderr,
         )

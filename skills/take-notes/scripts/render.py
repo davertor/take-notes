@@ -612,6 +612,15 @@ def _selftest() -> int:
     assert '<html lang="en" data-genre="tasting">' in on_layout, "the genre's name, not the layout's"
     assert 'class="entry"' in on_layout or ".entry" in on_layout, "rendered with the fieldguide template"
 
+    # The recipe contract marks agent-filled values with span.auto; the recipe
+    # template must style it, and the body must pass through untouched.
+    marked = '<li>Heat <span class="auto" title="typical">✦</span></li>'
+    recipe = build_genre_document("recipe", "T", f"<h2>Description</h2><p>ok</p><ol class=\"steps\">{marked}</ol>", today="2026-01-01")
+    assert marked in recipe and ".auto {" in recipe, "recipe notes carry the agent-fill mark and its style"
+    for hook in (".steps .chips", "ul.tips", "ul.gaps", "content: counter(step);"):
+        assert hook in recipe, f"the recipe template styles {hook}: genres/recipe.md relies on it"
+    assert "content: none" not in recipe.split("@media print")[0].split(".steps")[1], "steps stay numbered when they carry a timestamp"
+
     # Layouts: one template each; the masthead decides video (poster) or
     # article (kicker), and the whole parse contract notes.py relies on holds.
     for genre in LAYOUT_TEMPLATES:

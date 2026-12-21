@@ -5,7 +5,7 @@ All notable changes to this project are documented here, in the
 written by hand; the version and the tag come from `cz bump` — see
 [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## [1.9.0]
+## [Unreleased]
 
 ### Added
 
@@ -39,11 +39,48 @@ written by hand; the version and the tag come from `cz bump` — see
 - `setup.py --json` reports `can_transcribe` and `transcription` in place of
   `has_api_key` and `whisper_backend`.
 
-### Removed
+## [1.9.0]
 
-- `WATCH_DETAIL` and `scripts/config.py`. They set how many video frames to
-  extract, a leftover from the skill this one was cut from; take-notes never
-  extracts frames, so the setting changed nothing.
+### Added
+
+- **Instagram, TikTok and Facebook are documented and fail with a reason.**
+  yt-dlp already reads their metadata, but they publish no captions, so a note
+  needs a Whisper key; without one `transcript.py` now says so instead of only
+  reporting a missing transcript. `references/social-video.md` covers what differs
+  there: a generic title, a description that is the post's text, no video ID.
+- **Recipes fill in what the video leaves out, and mark it.** A heat, a step
+  time, an oven setting or a doneness cue the author never states used to be
+  left blank under *Gaps*. The agent now looks for it (the author's own page,
+  then the standard method for that dish) and writes it into the step, each
+  value followed by a dashed ✦ badge that says it is not in the original recipe;
+  *Gaps* lists every fill with its basis and closes with the icon's legend.
+  Ingredient quantities are still never estimated, and a fill never overrides
+  something the author said.
+
+### Fixed
+
+- **The recipe card no longer overprints itself on a phone or tablet.** Its
+  values could not wrap, so below ~1000 px the columns shrank under them and
+  each value was drawn over the next. Under 900 px the card is now a
+  label | value list, and on wide screens values wrap instead of overflowing.
+- **Steps are numbered 1 to N again in video recipes.** The video timestamp
+  used to replace the number; it now sits under it as a small link.
+
+### Changed
+
+- **Features gather on `dev` and ship together.** Feature and fix PRs now
+  target `dev`, where nothing is released; one PR from `dev` into `main`,
+  merged with a merge commit, releases them as a single version. `main` stays
+  the default branch and only ever holds released code, so installs never pick
+  up work in progress.
+- **The recipe page reads like a recipe.** Ingredients, Steps and Tips get
+  real headings instead of 10 px labels; a step's time and setting chips sit
+  on a row of their own; Tips is a card and Gaps is set quieter (the contract
+  adds `class="tips"` and `class="gaps"`, so older notes simply keep the plain
+  look); the step list is denser (about a fifth shorter); on wide screens
+  the cover sits beside the title, which brings the ingredients and first
+  steps ~300 px higher; no text is smaller than ~11 px;
+  and the printed page uses the full width with ingredients in two columns.
 
 ## [1.8.0]
 
