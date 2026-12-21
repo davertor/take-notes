@@ -71,9 +71,9 @@ redirects to the rendered image, so without it every figure looks like a failure
 Anything but `200 image/png` means the deck is not link-readable — drop the
 figure rather than shipping a broken image, and fold the caption into the prose.
 
-Two things to be honest about in the note when it matters: the URL renders the
-deck's **current** slide, so a figure drifts if the deck is later edited, and it
-breaks entirely if the deck's sharing is tightened.
+When it matters, say in the note that the URL renders the deck's **current**
+slide: a figure changes if the deck is later edited, and breaks if the deck's
+sharing is tightened.
 
 Cap and placement follow SKILL.md's **Source figures** rule — at most 3, inline
 in the section each one supports, never a gallery.

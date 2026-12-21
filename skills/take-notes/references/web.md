@@ -3,8 +3,7 @@
 Acquisition only. Return the fields listed in SKILL.md Step 1 and go back there
 to write the notes.
 
-No scripts here: `WebFetch` already converts a page to Markdown, and it is what
-`/notion-summarize-blog` and `/didactic-blog` use in this repo. Don't add an
+No scripts here: `WebFetch` already converts a page to Markdown. Don't add an
 extraction dependency for this.
 
 ## Try the page's own Markdown export first
@@ -16,8 +15,7 @@ before the rendered page. When it resolves to real Markdown, use it — it's
 already just the content, so there's no nav/sidebar/footer chrome for the
 extraction pass to filter out, which is less to go wrong. When it 404s,
 redirects to non-Markdown, or the site plainly doesn't use the convention,
-drop it and fetch the normal URL below without a second thought — most sites
-don't support this, and confirming that isn't worth a round trip.
+fetch the normal URL below; most sites don't support it.
 
 ## Fetch
 
@@ -35,9 +33,8 @@ summary — the note-writing happens back in SKILL.md and needs the real text:
 When the invocation gave a **focus**, narrow this same prompt: ask for the
 complete, verbatim body only of the sections covering it, but still ask for
 every heading on the page — in and out of focus — so the section outline stays
-accurate. On a short, single-topic page this narrows nothing and isn't worth
-the extra prompt clause; it earns its keep on long or multi-topic pages, where
-it can cut what comes back by half or more.
+accurate. Skip the narrowing on a short, single-topic page, where it changes nothing. On
+long or multi-topic pages it can cut what comes back by half or more.
 
 Keep the headings. They become the `## Section outline`, and their anchors are
 what make it clickable. Keep the images too — `WebFetch` returns real, absolute
@@ -76,8 +73,8 @@ the page had paragraphs, or a body far shorter than the page's own length (or,
 when a focus narrowed the ask, far shorter than the focused sections' own
 length — not the whole page's).
 
-Retry **once**, explicitly forbidding the third person and asking for her actual
-sentences. If the second attempt is still a summary, **stop** — this is a
+Retry **once**, explicitly forbidding the third person and asking for the author's
+actual sentences. If the second attempt is still a summary, **stop** — this is a
 failure, not a partial success. Notes written from a summary are a summary of a
 summary: they teach nothing the digest didn't, and nothing in the finished note
 will reveal that the source was never actually read.

@@ -21,22 +21,21 @@ rewrites only the `tags` key, so `language` survives untouched.
 `Unknown` cannot be removed: it is the fallback the note writer needs when a
 source fits nothing. The script says so and leaves it in place.
 
-### `--theme` — the colour the archive is painted in
+### `--theme` — the colour palette
 
 `auto` (the default, following the system) or one of the named themes the
-script lists. Each is a palette *and* a type stack. The script writes `theme` to the config and leaves every
-other key alone; the value is baked into the gallery and into notes written from
+script lists. Each is a palette *and* a type stack. The script writes `theme`
+to the config and leaves every other key alone; the value is baked into the gallery and into notes written from
 then on. Ask for it in words too — "ponlo en petrol" is this command.
 
 Say so when reporting: **notes already on disk keep the colours they were
 written with.** The reader can still switch theme from the gallery's own menu,
-which applies to that browser and rides along to any note opened from a card.
+which applies in that browser and carries over to any note opened from a card.
 
 ### `--retag` — re-file the notes already on disk
 
-Filing a note under a new tag used to mean re-running `/take-notes` on its
-source: a refetch and a full rewrite, to change one word in the rail. This pass
-edits the rendered notes instead. Run it after adding tags to a vocabulary that
+This pass edits the rendered notes in place, so re-filing a note costs no
+refetch and no rewrite. Run it after adding tags to a vocabulary that
 was empty or thinner when those notes were written.
 
 1. **Read the vocabulary** — `uv run "${SKILL_DIR}/scripts/tags.py"`. If the

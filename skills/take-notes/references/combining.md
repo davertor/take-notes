@@ -21,8 +21,8 @@ A **companion** that yields no body is not fatal: name it, say the notes are
 poorer for it, and write from what did arrive. A **primary** that yields no body
 stops the run — the note would be filed under a source it was not written from.
 
-A focus narrows every source at once, which is where it earns the most: two
-full-length sources is the largest input this skill ever takes.
+A focus narrows every source at once. Two full-length sources are the largest
+input this skill takes, so this is where a focus cuts the most.
 
 ## Read
 

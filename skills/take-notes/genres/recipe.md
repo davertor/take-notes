@@ -24,9 +24,9 @@ category, from the closed list below, the same way you pick a tag.
 
 ## Extract
 
-What a recipe needs is quantities, times and yield, and Step 1's generic
-fetch is the worst place to get them: a transcript says *a splash of oil*,
-and `WebFetch` is a model that can paraphrase *200 g* away. Before writing,
+A recipe needs quantities, times and yield, and Step 1's fetch states them
+least exactly: a transcript says *a splash of oil*, and `WebFetch` is a model
+that can paraphrase *200 g* away. Before writing,
 gather them from where they are stated most exactly.
 
 1. **A web page — its structured data.** Most recipe sites embed a

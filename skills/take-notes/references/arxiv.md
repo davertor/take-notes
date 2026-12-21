@@ -51,7 +51,9 @@ version's anchors when it has them.
 
 ## Failure
 
-Stop and say so — do not write notes from an abstract alone — when:
+Stop and say so when any of these holds. Never write notes from the abstract
+alone: it is already a summary, so notes made from it teach nothing it did not
+and read as if the paper had been read.
 
 - **only a scanned PDF exists**: both HTML routes 404 and the abs page offers
   nothing but a PDF link. Say the paper has no machine-readable full text and
@@ -59,10 +61,6 @@ Stop and say so — do not write notes from an abstract alone — when:
 - **the ID does not resolve**: arXiv returns its "not found" page.
 - **it is a withdrawn paper**: the abs page says withdrawn. Report that rather
   than taking notes on a retracted claim.
-
-Writing notes from the abstract only is the failure mode to avoid here. An
-abstract is already a summary; notes made from it teach nothing the abstract
-did not, and they will read as if the paper had been consumed when it had not.
 
 ## Note on scope
 

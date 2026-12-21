@@ -239,8 +239,7 @@ Write **body HTML only** — no `<html>`, `<head>`,
 `<body>`, no `<h1>`, and no metadata line: the renderer supplies the document
 shell and the masthead from the fields you collected in Step 1.
 
-There is no Markdown step. Emit the tags directly; nothing parses Markdown here,
-which is why this skill needs no conversion dependency.
+There is no Markdown step: emit the HTML tags directly.
 
 ## Step 5 — render it
 
@@ -284,9 +283,9 @@ Re-running on the same source the same day **updates** that file rather than
 adding a near-duplicate; the script prints `created:` or `updated:` with the
 path. Report that path.
 
-That is also how a note gets re-tagged: while the body is still in context,
-re-run this command with a different `--tag`. Rewriting the tag inside an
-already-written file is not something this skill does — re-run the source.
+To re-tag the note while the body is still in context, re-run this command
+with a different `--tag`. Notes written earlier are re-filed with `--retag`
+(Step 0), which edits the tag row in place.
 
 Pass `--lang` matching Step 2's choice (`en` or `es`). Add `--no-open` to skip
 the browser, `--out-dir` to write somewhere other than `~/take-notes/html_reports`.
