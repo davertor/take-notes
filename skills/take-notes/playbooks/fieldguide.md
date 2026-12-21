@@ -7,7 +7,7 @@ when: several things of one kind described on shared axes — tools, models, pro
 
 # Genre — field guide (a comparative catalogue)
 
-The body contract for a source that presents **several things of one kind on shared axes** — tools, models, products, options, the papers in a survey. A reader scans it to pick, not to follow an argument, so the note is a matrix, a card per thing, and a recommendation.
+The playbook for a source that presents **several things of one kind on shared axes** — tools, models, products, options, the papers in a survey. A reader scans it to pick, not to follow an argument, so the note is a matrix, a card per thing, and a recommendation.
 
 Pass `--genre fieldguide` in Step 5. The template numbers sections and entries itself: write them without numbers.
 

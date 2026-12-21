@@ -5,6 +5,18 @@ All notable changes to this project are documented here, in the
 written by hand; the version and the tag come from `cz bump` — see
 [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## [Unreleased]
+
+### Changed
+
+- **Genre playbooks live under `playbooks/`.** The file that tells the agent
+  what to extract and which sections to write for a genre is now a playbook:
+  the bundled ones moved from `skills/take-notes/genres/` to
+  `skills/take-notes/playbooks/`, and your own go in `~/take-notes/playbooks/`.
+  A `~/take-notes/genres/` folder is still read after it, with a notice to move
+  its files; a playbook in both places is taken from `playbooks/`. Notes on disk,
+  `--genre`, `--genre-lang` and `genre_language` are unchanged.
+
 ## [1.9.0]
 
 ### Added

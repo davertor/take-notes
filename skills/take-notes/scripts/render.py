@@ -23,7 +23,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 # The only imports from the rest of the skill, and deliberately leaves: themes.py
-# is pure palette data at import time and genres.py reads contract files, so
+# is pure palette data at import time and genres.py reads playbook files, so
 # neither pulls in any note parsing.
 import genres  # noqa: E402
 import themes  # noqa: E402
@@ -37,7 +37,7 @@ ARTICLE_TEMPLATE_PATH = Path(__file__).resolve().parent.parent / "assets" / "art
 # each beyond the offprint, resolving video vs article inside (only the
 # masthead differs — poster or kicker). The offprint layout keeps its two
 # files and its own pair of builders below; the others go through
-# build_genre_document. A user's genre under ~/take-notes/genres/ picks one of
+# build_genre_document. A user's playbook under ~/take-notes/playbooks/ picks one of
 # these and needs nothing here — see genres.py.
 LAYOUT_TEMPLATES = {
     "fieldguide": Path(__file__).resolve().parent.parent / "assets" / "fieldguide-template.html",
@@ -612,13 +612,13 @@ def _selftest() -> int:
     assert '<html lang="en" data-genre="tasting">' in on_layout, "the genre's name, not the layout's"
     assert 'class="entry"' in on_layout or ".entry" in on_layout, "rendered with the fieldguide template"
 
-    # The recipe contract marks agent-filled values with span.auto; the recipe
+    # The recipe playbook marks agent-filled values with span.auto; the recipe
     # template must style it, and the body must pass through untouched.
     marked = '<li>Heat <span class="auto" title="typical">✦</span></li>'
     recipe = build_genre_document("recipe", "T", f"<h2>Description</h2><p>ok</p><ol class=\"steps\">{marked}</ol>", today="2026-01-01")
     assert marked in recipe and ".auto {" in recipe, "recipe notes carry the agent-fill mark and its style"
     for hook in (".steps .chips", "ul.tips", "ul.gaps", "content: counter(step);"):
-        assert hook in recipe, f"the recipe template styles {hook}: genres/recipe.md relies on it"
+        assert hook in recipe, f"the recipe template styles {hook}: playbooks/recipe.md relies on it"
     assert "content: none" not in recipe.split("@media print")[0].split(".steps")[1], "steps stay numbered when they carry a timestamp"
 
     # Layouts: one template each; the masthead decides video (poster) or

@@ -1,12 +1,13 @@
 #!/usr/bin/env -S uv run --script
 """The genres a note can take, and the router that picks one.
 
-A genre is the shape of a note's content — which sections it has — and it is
-one Markdown file: a front-matter block the machine reads, then the contract
-the agent reads. The three that ship live in `genres/`; a user adds their own
-under `~/take-notes/genres/`, and one with the same name as a bundled genre
-replaces it — copy `recipe.md` there and change its facts to have your own
-recipe card.
+A genre is the shape of a note's content — which sections it has — and its
+playbook is one Markdown file: a front-matter block the machine reads, then
+the contract the agent reads to write the note. The three that ship live in
+`playbooks/`; a user adds their own under `~/take-notes/playbooks/`, and one
+with the same name as a bundled genre replaces it — copy `recipe.md` there and
+change its facts to have your own recipe card. `~/take-notes/genres/`, the
+folder's old name, is still read after it, with a notice to move its files.
 
     ---
     layout: offprint            # which template renders it; one of LAYOUTS
@@ -38,8 +39,12 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
-BUNDLED_DIR = Path(__file__).resolve().parent.parent / "genres"
-USER_DIR = Path.home() / "take-notes" / "genres"
+BUNDLED_DIR = Path(__file__).resolve().parent.parent / "playbooks"
+USER_DIR = Path.home() / "take-notes" / "playbooks"
+# The user folder's name before playbooks/. Read after USER_DIR, so a playbook
+# written there keeps working; a name in both is taken from USER_DIR.
+LEGACY_USER_DIR = Path.home() / "take-notes" / "genres"
+USER_DIRS = (USER_DIR, LEGACY_USER_DIR)
 
 LAYOUTS = ("offprint", "fieldguide", "recipe")
 DEFAULT = "offprint"
@@ -68,7 +73,7 @@ class Genre:
 
 
 def parse_front_matter(text: str) -> dict[str, str]:
-    """The flat `key: value` block at the top of a contract; `{}` without one.
+    """The flat `key: value` block at the top of a playbook; `{}` without one.
 
     Flat on purpose — no YAML parser in the stdlib, and nothing here needs
     nesting. A value keeps everything after the first colon, trimmed.
@@ -85,7 +90,7 @@ def parse_front_matter(text: str) -> dict[str, str]:
 
 
 def load(path: Path, bundled: bool) -> Genre:
-    """One contract file as a Genre. Raises ValueError with the reason when
+    """One playbook file as a Genre. Raises ValueError with the reason when
     the front-matter is missing or wrong; the caller decides whether that is
     fatal (a bundled genre) or a warning (a user's)."""
     name = path.stem
@@ -111,43 +116,59 @@ def load(path: Path, bundled: bool) -> Genre:
     )
 
 
+def _user_playbooks(user_dirs: tuple[Path, ...]) -> dict[str, Genre]:
+    """The user's playbooks by name. The first folder that holds a name wins;
+    a later folder that holds any playbook gets a notice naming where its
+    files belong. A file that fails to load is reported and skipped."""
+    user: dict[str, Genre] = {}
+    for index, folder in enumerate(user_dirs):
+        paths = sorted(folder.glob("*.md")) if folder.is_dir() else []
+        if index and paths:
+            print(
+                f"genres: {folder} is an old location — move its playbooks to {user_dirs[0]}",
+                file=sys.stderr,
+            )
+        for path in paths:
+            if path.stem in user:
+                continue
+            try:
+                user[path.stem] = load(path, bundled=False)
+            except ValueError as error:
+                print(f"genres: skipping {error}", file=sys.stderr)
+    return user
+
+
 @lru_cache(maxsize=None)
-def installed(user_dir: Path = USER_DIR) -> tuple[Genre, ...]:
+def installed(user_dirs: tuple[Path, ...] = USER_DIRS) -> tuple[Genre, ...]:
     """Every genre, in router order: the user's (by name), then the bundled
     ones in BUNDLED_ORDER. A user genre named like a bundled one takes its
     slot. A user file that fails to load is reported on stderr and skipped —
-    a typo in one contract must never stop the gallery from building.
+    a typo in one playbook must never stop the gallery from building.
 
     Cached: the gallery asks once per card, and the answer is the same for the
     whole run.
     """
     bundled = {p.stem: load(p, bundled=True) for p in BUNDLED_DIR.glob("*.md")}
     for name in BUNDLED_ORDER:
-        assert name in bundled, f"genres/{name}.md is missing"
+        assert name in bundled, f"playbooks/{name}.md is missing"
     assert set(bundled) == set(BUNDLED_ORDER), (
-        f"genres/ holds {sorted(bundled)} but BUNDLED_ORDER names {sorted(BUNDLED_ORDER)}"
+        f"playbooks/ holds {sorted(bundled)} but BUNDLED_ORDER names {sorted(BUNDLED_ORDER)}"
     )
 
-    user: dict[str, Genre] = {}
-    for path in sorted(user_dir.glob("*.md")) if user_dir.is_dir() else []:
-        try:
-            user[path.stem] = load(path, bundled=False)
-        except ValueError as error:
-            print(f"genres: skipping {error}", file=sys.stderr)
-
+    user = _user_playbooks(user_dirs)
     own = [g for name, g in sorted(user.items()) if name not in bundled]
     slots = [user.get(name) or bundled[name] for name in BUNDLED_ORDER]
     return (*own, *slots)
 
 
-def resolve(name: str, user_dir: Path = USER_DIR) -> Genre | None:
-    return next((g for g in installed(user_dir) if g.name == name), None)
+def resolve(name: str, user_dirs: tuple[Path, ...] = USER_DIRS) -> Genre | None:
+    return next((g for g in installed(user_dirs) if g.name == name), None)
 
 
-def label(name: str, lang: str, user_dir: Path = USER_DIR) -> str:
+def label(name: str, lang: str, user_dirs: tuple[Path, ...] = USER_DIRS) -> str:
     """What a card calls a genre — its label, or the bare name for a genre
-    whose contract is no longer installed (the note outlives the file)."""
-    genre = resolve(name, user_dir)
+    whose playbook is no longer installed (the note outlives the file)."""
+    genre = resolve(name, user_dirs)
     return genre.label(lang) if genre else name
 
 
@@ -156,7 +177,7 @@ def router_table(genres: tuple[Genre, ...], lang: str = "en") -> str:
     declared a `when`, in precedence order; the rest listed as on request."""
     rows = [g for g in genres if g.when]
     lines = [
-        "| The source is… | Genre | Contract |",
+        "| The source is… | Genre | Playbook |",
         "|---|---|---|",
         *(f"| {g.when} | `{g.name}` | `{g.path}` |" for g in rows),
     ]
@@ -192,6 +213,7 @@ def _selftest() -> int:
 
     with tempfile.TemporaryDirectory() as tmp:
         user_dir = Path(tmp)
+        only = (user_dir,)
         (user_dir / "meeting.md").write_text(
             "---\nlayout: offprint\nlabel-en: meeting\nlabel-es: reunión\n"
             "when: a meeting — an agenda, decisions, owners\n---\n# Genre — meeting\n"
@@ -211,13 +233,13 @@ def _selftest() -> int:
 
         err = io.StringIO()
         with redirect_stderr(err):
-            found = installed(user_dir)
+            found = installed(only)
         names = [g.name for g in found]
         # User genres first, by name; the shadowing recipe sits in recipe's slot.
         assert names == ["meeting", "tasting", "recipe", "fieldguide", "offprint"], names
-        assert resolve("recipe", user_dir).label_en == "my recipe", "the user's recipe shadows ours"
-        assert resolve("recipe", user_dir).bundled is False
-        assert resolve("meeting", user_dir).layout == "offprint"
+        assert resolve("recipe", only).label_en == "my recipe", "the user's recipe shadows ours"
+        assert resolve("recipe", only).bundled is False
+        assert resolve("meeting", only).layout == "offprint"
         assert "skipping broken.md: layout 'nope'" in err.getvalue(), err.getvalue()
         assert "skipping Bad Name.md" in err.getvalue(), err.getvalue()
         assert "broken" not in names and "bad-name" not in names
@@ -228,13 +250,35 @@ def _selftest() -> int:
         assert "On request only" in table and "`tasting` (cata," in table, table
         assert "`meeting`" in table and str(user_dir / "meeting.md") in table
 
-        # A bundled contract that fails to load is a bug, not a warning.
+        # A bundled playbook that fails to load is a bug, not a warning.
         try:
             load(user_dir / "broken.md", bundled=True)
         except ValueError as error:
             assert "broken.md" in str(error)
         else:
-            raise AssertionError("a broken contract must raise")
+            raise AssertionError("a broken playbook must raise")
+
+    # The old user folder (~/take-notes/genres/) is still read, after the new
+    # one: a name in both comes from the new folder, a name only in the old
+    # one still installs, and a notice says where its files belong.
+    with tempfile.TemporaryDirectory() as tmp:
+        new, old = Path(tmp) / "playbooks", Path(tmp) / "genres"
+        new.mkdir()
+        old.mkdir()
+        (new / "meeting.md").write_text("---\nlayout: offprint\nlabel-en: new\nlabel-es: nueva\n---\n")
+        (old / "meeting.md").write_text("---\nlayout: offprint\nlabel-en: old\nlabel-es: vieja\n---\n")
+        (old / "tasting.md").write_text("---\nlayout: fieldguide\nlabel-en: tasting\nlabel-es: cata\n---\n")
+        err = io.StringIO()
+        with redirect_stderr(err):
+            both = installed((new, old))
+        assert [g.name for g in both][:2] == ["meeting", "tasting"], [g.name for g in both]
+        assert both[0].label_en == "new" and both[0].path == new / "meeting.md", "the new folder wins"
+        assert both[1].path == old / "tasting.md", "a playbook only in the old folder still installs"
+        assert f"{old} is an old location — move its playbooks to {new}" in err.getvalue(), err.getvalue()
+        err = io.StringIO()
+        with redirect_stderr(err):
+            installed((new, Path(tmp) / "absent"))
+        assert err.getvalue() == "", "no notice when the old folder is absent"
 
     print("selftest: ok")
     return 0
@@ -244,13 +288,16 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--list", action="store_true", help="Print the router table (default)")
     ap.add_argument("--lang", default="en", help="en|es, for the labels (default: en)")
-    ap.add_argument("--dir", default=None, help=f"User genres directory (default: {USER_DIR})")
+    ap.add_argument(
+        "--dir", default=None,
+        help=f"User playbooks directory (default: {USER_DIR}, then {LEGACY_USER_DIR})",
+    )
     ap.add_argument("--selftest", action="store_true", help="Run internal asserts and exit")
     args = ap.parse_args()
     if args.selftest:
         return _selftest()
-    user_dir = Path(args.dir).expanduser() if args.dir else USER_DIR
-    print(router_table(installed(user_dir), args.lang))
+    user_dirs = (Path(args.dir).expanduser(),) if args.dir else USER_DIRS
+    print(router_table(installed(user_dirs), args.lang))
     return 0
 
 

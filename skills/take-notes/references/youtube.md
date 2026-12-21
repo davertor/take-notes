@@ -43,7 +43,7 @@ Pass the **raw** value — the bare number before the parenthesis — for durati
 | description | the `## Description` fenced block, verbatim; absent when the video has none |
 | body | everything in the `## Transcript` fenced block |
 
-The description and chapters are **companions to the transcript, never the body**: they hold details the speech skips, such as exact figures or links, and the genre's contract says when to draw on them. Without a transcript, *Failure* below applies.
+The description and chapters are **companions to the transcript, never the body**: they hold details the speech skips, such as exact figures or links, and the genre's playbook says when to draw on them. Without a transcript, *Failure* below applies.
 
 The video ID is what makes the timestamped outline clickable, and what switches Step 5's renderer to the two-pane video layout — carry it back.
 

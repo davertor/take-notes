@@ -91,7 +91,7 @@ def card_html(note: Note, number: int, out_dir: Path, strings: dict[str, str], l
     href = html.escape(os.path.relpath(note.path, out_dir), quote=True)
     # The offprint is the default shape and gets no label on the card, so
     # nothing to search by. Any other genre shows its label — or its bare name
-    # when the contract it was written under is no longer installed.
+    # when the playbook it was written under is no longer installed.
     genre = genres.label(note.genre, lang) if note.genre != genres.DEFAULT else ""
     search = html.escape(fold(f"{note.title} {note.byline} {note.detail} {genre}".strip()), quote=True)
     # Pipe-delimited, folded, with both ends closed, so the template's JS can
@@ -420,7 +420,7 @@ def _selftest() -> int:
     )
     assert 'data-search="tortilla chef 9 min receta"' in shelf, "the label is searchable, appended last"
     assert shelf.count('class="genre"') == 1, "the offprint on the same shelf gets none"
-    # A note written under a user genre outlives the contract file: with the
+    # A note written under a user genre outlives the playbook file: with the
     # file gone the card falls back to the bare name rather than to nothing.
     orphan = parse_note(
         notes_dir / "2026-08-04-orphan.html",
