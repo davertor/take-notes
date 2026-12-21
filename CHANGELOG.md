@@ -5,6 +5,17 @@ All notable changes to this project are documented here, in the
 written by hand; the version and the tag come from `cz bump` — see
 [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## [1.8.0]
+
+### Added
+
+- **A language per genre.** `genre_language` in `~/take-notes/config.json`
+  maps a genre to `en` or `es`, so recipes can be written in Spanish while
+  everything else stays in English. It outranks `language` (even `"ask"`) and
+  `--lang` outranks it; SKILL.md Step 2 now picks the genre before settling the
+  language when the config has an entry. `scripts/languages.py` lists, sets and
+  removes entries, and `--genre-lang` reaches it from the skill.
+
 ## [1.7.0]
 
 ### Added

@@ -224,11 +224,24 @@ Override it for a single run with `--lang`, which beats the config — including
 /take-notes https://youtu.be/… --lang en
 ```
 
-Precedence is `--lang` → a language named in words ("…in English") → config →
-English. A missing or malformed config falls back to English rather than
+Precedence is `--lang` → a language named in words ("…in English") → the
+genre's entry in the config (below) → `language` → English. A missing or malformed config falls back to English rather than
 failing, and an unsupported `--lang` is reported rather than silently applied.
 When the source's language differs from the one used, the skill says so, so a
 Spanish video never quietly becomes English notes without a word.
+
+#### A language per genre
+
+A genre can have its own language, which beats `language`, even `"ask"`:
+
+```jsonc
+// ~/take-notes/config.json
+{ "language": "en", "genre_language": { "recipe": "es" } }
+```
+
+Edit it with `/take-notes --genre-lang recipe es`, drop it with
+`uv run skills/take-notes/scripts/languages.py --unset recipe`, or just say
+"escribe las recetas en español". Notes already written keep their language.
 
 ### Tags
 

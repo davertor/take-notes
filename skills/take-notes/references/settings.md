@@ -1,4 +1,4 @@
-# Settings management — `--tags`, `--theme`, `--retag`
+# Settings management — `--tags`, `--theme`, `--genre-lang`, `--retag`
 
 Read from Step 0 of SKILL.md, only when the invocation manages the vocabulary,
 the palette or the notes already on disk instead of writing a note. Do what
@@ -12,6 +12,9 @@ fetched and nothing after Step 0 applies.
 | `/take-notes --remove-tag "AI"` | `uv run "${SKILL_DIR}/scripts/tags.py" --remove "AI"` |
 | `/take-notes --theme` | `uv run "${SKILL_DIR}/scripts/themes.py"` |
 | `/take-notes --theme "notebook"` | `uv run "${SKILL_DIR}/scripts/themes.py" --set "notebook"` |
+| `/take-notes --genre-lang` | `uv run "${SKILL_DIR}/scripts/languages.py"` |
+| `/take-notes --genre-lang recipe es` | `uv run "${SKILL_DIR}/scripts/languages.py" --set recipe es` |
+| `/take-notes --genre-lang recipe --unset` | `uv run "${SKILL_DIR}/scripts/languages.py" --unset recipe` |
 | `/take-notes --retag` | re-files existing notes — the multi-step pass below |
 
 Both editing forms are repeatable — pass `--add` or `--remove` once per tag.
@@ -20,6 +23,13 @@ rewrites only the `tags` key, so `language` survives untouched.
 
 `Unknown` cannot be removed: it is the fallback the note writer needs when a
 source fits nothing. The script says so and leaves it in place.
+
+### `--genre-lang` — the language a genre is written in
+
+`genre_language` in the config maps a genre to `en` or `es`; it beats
+`language` (even `"ask"`) and `--lang` beats it. Ask for it in words too —
+"escribe las recetas en español" is `--set recipe es`. The script rewrites only
+that key. Say so when reporting: notes already on disk keep their language.
 
 ### `--theme` — the colour the archive is painted in
 
