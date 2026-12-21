@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
-"""Transcribe a video via Groq or OpenAI Whisper API.
+"""Transcribe a video's audio: an OpenAI-compatible API, or Parakeet on this Mac.
 
-Strategy: extract audio (mono 16kHz mp3, tiny payload), upload to whichever
-API has a key. Returns segments in the same shape as transcribe.parse_vtt so
-the rest of the pipeline (filter_range, format_transcript) doesn't care where
-the transcript came from.
+Strategy: extract audio (mono 16kHz mp3, tiny payload), then either upload it
+to the backend `transcription.py` resolved (Groq, OpenRouter, OpenAI) or hand
+it to parakeet-mlx. Returns segments in the same shape as transcribe.parse_vtt
+so the rest of the pipeline doesn't care where the transcript came from.
 
-Pure stdlib — no `pip install groq` or `pip install openai` needed.
+Pure stdlib — no `pip install groq` or `pip install openai` needed; the local
+backend runs parakeet-mlx as an external command, like yt-dlp and ffmpeg.
+
+    uv run whisper.py <video-path> [<audio-out.mp3>] [--backend local|groq|openrouter|openai]
+    uv run whisper.py --selftest
 """
 from __future__ import annotations
 
@@ -14,7 +18,6 @@ import io
 import json
 import math
 import mimetypes
-import os
 import shutil
 import ssl
 import subprocess
@@ -22,18 +25,17 @@ import sys
 import time
 import urllib.error
 import uuid
+import platform
 from pathlib import Path
 from urllib.request import Request, urlopen
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from transcription import BACKENDS, Choice, current, local_runner  # noqa: E402
 
-GROQ_ENDPOINT = "https://api.groq.com/openai/v1/audio/transcriptions"
-GROQ_MODEL = "whisper-large-v3"
 
-OPENAI_ENDPOINT = "https://api.openai.com/v1/audio/transcriptions"
-OPENAI_MODEL = "whisper-1"
-
-# Both Groq's free tier and OpenAI whisper-1 cap uploads at 25 MB. We target a
+# Groq's free tier and OpenAI whisper-1 cap uploads at 25 MB. We target a
 # margin under that so multipart framing overhead never pushes a chunk over.
+# Each backend may set a lower cap: see transcription.Backend.
 MAX_UPLOAD_BYTES = 24 * 1024 * 1024
 
 
@@ -60,56 +62,6 @@ def plan_chunks(
         duration = (total_seconds - offset) if i == n - 1 else chunk
         plan.append((round(offset, 3), round(duration, 3)))
     return plan
-
-
-def load_api_key(preferred: str | None = None) -> tuple[str, str] | tuple[None, None]:
-    """Return (backend, api_key). Prefers Groq, falls back to OpenAI.
-
-    If `preferred` is "groq" or "openai", only that backend's key is considered.
-    """
-    def _from_env(name: str) -> str | None:
-        value = os.environ.get(name)
-        return value.strip() if value else None
-
-    def _from_dotenv(path: Path, name: str) -> str | None:
-        if not path.exists():
-            return None
-        try:
-            for line in path.read_text(encoding="utf-8").splitlines():
-                line = line.strip()
-                if not line or line.startswith("#") or "=" not in line:
-                    continue
-                key, _, value = line.partition("=")
-                if key.strip() != name:
-                    continue
-                value = value.strip()
-                if len(value) >= 2 and value[0] in ('"', "'") and value[-1] == value[0]:
-                    value = value[1:-1]
-                return value or None
-        except OSError:
-            return None
-        return None
-
-    dotenv_paths = [
-        Path.home() / ".config" / "watch" / ".env",
-        Path.cwd() / ".env",
-    ]
-
-    candidates = (("GROQ_API_KEY", "groq"), ("OPENAI_API_KEY", "openai"))
-    if preferred is not None:
-        candidates = tuple(c for c in candidates if c[1] == preferred)
-
-    for key_name, backend in candidates:
-        value = _from_env(key_name)
-        if not value:
-            for candidate in dotenv_paths:
-                value = _from_dotenv(candidate, key_name)
-                if value:
-                    break
-        if value:
-            return backend, value
-
-    return None, None
 
 
 def extract_audio(video_path: str, out_path: Path) -> Path:
@@ -234,12 +186,17 @@ MAX_429_RETRIES = 2
 RETRY_BASE_DELAY = 2.0
 
 
-def _post_whisper(endpoint: str, api_key: str, model: str, audio_path: Path) -> dict:
-    fields = {
-        "model": model,
-        "response_format": "verbose_json",
-        "temperature": "0",
-    }
+def request_fields(model: str, language: str | None) -> dict[str, str]:
+    """The multipart form fields every OpenAI-compatible backend accepts.
+
+    verbose_json is what carries per-segment timestamps; a model that only
+    answers `json` fails with the provider's 400, which names the problem.
+    """
+    fields = {"model": model, "response_format": "verbose_json", "temperature": "0"}
+    return {**fields, "language": language} if language else fields
+
+
+def _post_whisper(endpoint: str, api_key: str, fields: dict[str, str], audio_path: Path) -> dict:
     body, boundary = _build_multipart(fields, audio_path)
     headers = {
         "Authorization": f"Bearer {api_key}",
@@ -247,7 +204,7 @@ def _post_whisper(endpoint: str, api_key: str, model: str, audio_path: Path) -> 
         # Groq sits behind Cloudflare — the default `Python-urllib/3.x` UA
         # trips WAF rule 1010 (403) before auth even runs. Any non-default
         # UA clears it; we identify honestly.
-        "User-Agent": "watch-skill/1.0 (+claude-code; python-urllib)",
+        "User-Agent": "take-notes/1.0 (python-urllib)",
     }
 
     context = ssl.create_default_context()
@@ -278,7 +235,7 @@ def _post_whisper(endpoint: str, api_key: str, model: str, audio_path: Path) -> 
 
             if attempt < MAX_ATTEMPTS - 1:
                 print(
-                    f"[watch] whisper HTTP {exc.code} — retrying in {delay:.1f}s "
+                    f"[take-notes] whisper HTTP {exc.code} — retrying in {delay:.1f}s "
                     f"(attempt {attempt + 2}/{MAX_ATTEMPTS})",
                     file=sys.stderr,
                 )
@@ -289,7 +246,7 @@ def _post_whisper(endpoint: str, api_key: str, model: str, audio_path: Path) -> 
             if attempt < MAX_ATTEMPTS - 1:
                 delay = RETRY_BASE_DELAY * (attempt + 1)
                 print(
-                    f"[watch] whisper network error ({type(exc).__name__}: {exc}) — "
+                    f"[take-notes] whisper network error ({type(exc).__name__}: {exc}) — "
                     f"retrying in {delay:.1f}s (attempt {attempt + 2}/{MAX_ATTEMPTS})",
                     file=sys.stderr,
                 )
@@ -385,13 +342,13 @@ def transcribe_chunks(
         except SystemExit as exc:
             failures += 1
             print(
-                f"[watch] chunk {index + 1}/{len(chunks)} failed — skipping ({exc})",
+                f"[take-notes] chunk {index + 1}/{len(chunks)} failed — skipping ({exc})",
                 file=sys.stderr,
             )
             continue
         segments.extend(shift_segments(chunk_segments, offset))
         print(
-            f"[watch] chunk {index + 1}/{len(chunks)} → {len(chunk_segments)} segments",
+            f"[take-notes] chunk {index + 1}/{len(chunks)} → {len(chunk_segments)} segments",
             file=sys.stderr,
         )
 
@@ -400,81 +357,151 @@ def transcribe_chunks(
     return segments
 
 
-def _transcribe_file(backend: str, api_key: str, audio_path: Path) -> list[dict]:
-    """Upload one audio file and return its 0-based segments."""
-    if backend == "groq":
-        response = _post_whisper(GROQ_ENDPOINT, api_key, GROQ_MODEL, audio_path)
-    elif backend == "openai":
-        response = _post_whisper(OPENAI_ENDPOINT, api_key, OPENAI_MODEL, audio_path)
-    else:
-        raise SystemExit(f"Unknown whisper backend: {backend}")
-    return _segments_from_response(response)
+def segments_from_parakeet(data: dict) -> list[dict]:
+    """parakeet-mlx's JSON (`sentences` with start/end/text) to {start, end, text}."""
+    out: list[dict] = []
+    for sentence in data.get("sentences") or []:
+        text = (sentence.get("text") or "").strip()
+        if not text:
+            continue
+        out.append({
+            "start": round(float(sentence.get("start") or 0.0), 2),
+            "end": round(float(sentence.get("end") or 0.0), 2),
+            "text": text,
+        })
+    if not out and (data.get("text") or "").strip():
+        out.append({"start": 0.0, "end": 0.0, "text": data["text"].strip()})
+    return out
 
 
-def transcribe_video(
-    video_path: str,
-    audio_out: Path,
-    backend: str | None = None,
-    api_key: str | None = None,
-) -> tuple[list[dict], str]:
-    """Run the full flow: extract audio → upload → parse segments.
+def parakeet_command(runner: list[str], model: str, audio_path: Path, out_dir: Path) -> list[str]:
+    """The parakeet-mlx call. Format and file name are explicit so its PARAKEET_*
+    environment variables cannot move the output somewhere we do not read."""
+    return [
+        *runner, str(audio_path.resolve()),
+        "--model", model,
+        "--output-format", "json",
+        "--output-template", "{filename}",
+        "--output-dir", str(out_dir.resolve()),
+    ]
 
-    Returns (segments, backend_used). Raises SystemExit on any failure.
-    """
-    if backend is None or api_key is None:
-        detected_backend, detected_key = load_api_key()
-        backend = backend or detected_backend
-        api_key = api_key or detected_key
 
-    if not backend or not api_key:
-        setup_py = Path(__file__).resolve().parent / "setup.py"
+def _transcribe_local(model: str, audio_path: Path) -> list[dict]:
+    """Run Parakeet on this Mac. Long audio is chunked by parakeet-mlx itself."""
+    runner = local_runner(platform.system(), platform.machine())
+    if runner is None:
         raise SystemExit(
-            "No Whisper API key available. Set GROQ_API_KEY (preferred) or OPENAI_API_KEY "
-            "in the environment or in ~/.config/watch/.env. "
-            f"Run `python3 {setup_py}` to configure."
+            "The local backend needs Apple Silicon and uv (or parakeet-mlx on PATH). "
+            "Pick an API backend with `transcription.py --backend`."
         )
+    out_dir = audio_path.parent / "parakeet"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    print(f"[take-notes] running {model} locally (the first run downloads ~1.25 GB)…", file=sys.stderr)
+    result = subprocess.run(parakeet_command(runner, model, audio_path, out_dir), capture_output=True, text=True)
+    output = out_dir / f"{audio_path.stem}.json"
+    if result.returncode != 0 or not output.exists():
+        tail = (result.stderr or result.stdout).strip()[-600:]
+        raise SystemExit(f"parakeet-mlx failed (exit {result.returncode}): {tail}")
+    try:
+        return segments_from_parakeet(json.loads(output.read_text(encoding="utf-8")))
+    except (OSError, ValueError) as exc:
+        raise SystemExit(f"parakeet-mlx wrote unreadable JSON: {exc}")
 
-    print(f"[watch] extracting audio for Whisper ({backend})…", file=sys.stderr)
+
+def transcribe_video(video_path: str, audio_out: Path, choice: Choice) -> list[dict]:
+    """Run the full flow: extract audio → transcribe → parse segments.
+
+    Raises SystemExit on any failure.
+    """
+    print(f"[take-notes] extracting audio for {choice.backend} · {choice.model}…", file=sys.stderr)
     audio_path = extract_audio(video_path, audio_out)
-    audio_bytes = audio_path.stat().st_size
 
-    def transcribe_one(path: Path) -> list[dict]:
-        return _transcribe_file(backend, api_key, path)
-
-    if audio_bytes <= MAX_UPLOAD_BYTES:
-        print(
-            f"[watch] audio: {audio_bytes / 1024:.0f} kB — uploading to {backend} Whisper…",
-            file=sys.stderr,
-        )
-        segments = transcribe_one(audio_path)
+    if choice.backend == "local":
+        segments = _transcribe_local(choice.model, audio_path)
     else:
-        duration = audio_duration(audio_path)
-        plan = plan_chunks(duration, audio_bytes, MAX_UPLOAD_BYTES)
-        print(
-            f"[watch] audio: {audio_bytes / (1024 * 1024):.0f} MB exceeds "
-            f"{MAX_UPLOAD_BYTES // (1024 * 1024)} MB — splitting into {len(plan)} chunks…",
-            file=sys.stderr,
-        )
-        chunks = split_audio(audio_path, audio_out.parent / "chunks", plan)
-        segments = transcribe_chunks(chunks, transcribe_one)
+        backend = BACKENDS[choice.backend]
+        fields = request_fields(choice.model, choice.language)
+
+        def transcribe_one(path: Path) -> list[dict]:
+            return _segments_from_response(_post_whisper(backend.endpoint, choice.api_key, fields, path))
+
+        limit = min(MAX_UPLOAD_BYTES, backend.max_upload_bytes)
+        audio_bytes = audio_path.stat().st_size
+        if audio_bytes <= limit:
+            print(f"[take-notes] audio: {audio_bytes / 1024:.0f} kB — uploading to {backend.name}…",
+                  file=sys.stderr)
+            segments = transcribe_one(audio_path)
+        else:
+            plan = plan_chunks(audio_duration(audio_path), audio_bytes, limit)
+            print(
+                f"[take-notes] audio: {audio_bytes / (1024 * 1024):.0f} MB exceeds "
+                f"{limit // (1024 * 1024)} MB — splitting into {len(plan)} chunks…",
+                file=sys.stderr,
+            )
+            chunks = split_audio(audio_path, audio_out.parent / "chunks", plan)
+            segments = transcribe_chunks(chunks, transcribe_one)
 
     if not segments:
-        raise SystemExit("Whisper returned no transcript segments")
+        raise SystemExit(f"{choice.backend} returned no transcript segments")
 
-    print(f"[watch] transcribed {len(segments)} segments via {backend}", file=sys.stderr)
-    return segments, backend
+    print(f"[take-notes] transcribed {len(segments)} segments via {choice.backend}", file=sys.stderr)
+    return segments
+
+
+def _selftest() -> int:
+    assert plan_chunks(60.0, 1000, 2000) == [(0.0, 60.0)]
+    assert plan_chunks(90.0, 3000, 1000) == [(0.0, 30.0), (30.0, 30.0), (60.0, 30.0)]
+    assert abs(sum(plan_chunks(100.0, 2500, 1000)[-1]) - 100.0) < 1e-3, "the last chunk ends at the end"
+
+    assert request_fields("m", None) == {"model": "m", "response_format": "verbose_json", "temperature": "0"}
+    assert request_fields("m", "es")["language"] == "es"
+
+    assert shift_segments([{"start": 1.0, "end": 2.0, "text": "a"}], 10) == [
+        {"start": 11.0, "end": 12.0, "text": "a"}]
+    assert _segments_from_response({"segments": [{"start": 0, "end": 1.5, "text": " hola "}, {"text": " "}]}) == [
+        {"start": 0.0, "end": 1.5, "text": "hola"}]
+    assert _segments_from_response({"text": "solo texto"}) == [{"start": 0.0, "end": 0.0, "text": "solo texto"}]
+
+    parakeet = {
+        "text": "Para esta tarta. Hornea 25 minutos.",
+        "sentences": [
+            {"start": 0.0, "end": 8.4, "text": " Para esta tarta.", "duration": 8.4, "tokens": []},
+            {"start": 8.4, "end": 15.26, "text": " Hornea 25 minutos.", "confidence": 0.9},
+            {"start": 15.3, "end": 15.4, "text": "  "},
+        ],
+    }
+    assert segments_from_parakeet(parakeet) == [
+        {"start": 0.0, "end": 8.4, "text": "Para esta tarta."},
+        {"start": 8.4, "end": 15.26, "text": "Hornea 25 minutos."},
+    ], segments_from_parakeet(parakeet)
+    assert segments_from_parakeet({"text": "x", "sentences": []}) == [{"start": 0.0, "end": 0.0, "text": "x"}]
+    assert segments_from_parakeet({}) == []
+
+    cmd = parakeet_command(["parakeet-mlx"], "org/model", Path("/a/audio.mp3"), Path("/a/out"))
+    assert cmd[:2] == ["parakeet-mlx", "/a/audio.mp3"], cmd
+    for flag, value in (("--model", "org/model"), ("--output-format", "json"),
+                        ("--output-template", "{filename}"), ("--output-dir", "/a/out")):
+        assert cmd[cmd.index(flag) + 1] == value, (flag, cmd)
+
+    print("selftest: ok")
+    return 0
 
 
 if __name__ == "__main__":
+    if "--selftest" in sys.argv:
+        raise SystemExit(_selftest())
     if len(sys.argv) < 2:
-        print("usage: whisper.py <video-path> [<audio-out.mp3>] [--backend groq|openai]", file=sys.stderr)
+        print(__doc__.split("\n\n")[-1], file=sys.stderr)
         raise SystemExit(2)
 
     video = sys.argv[1]
     audio_out = Path(sys.argv[2]) if len(sys.argv) > 2 and not sys.argv[2].startswith("--") else Path("audio.mp3")
-    backend_override = None
-    if "--backend" in sys.argv:
-        backend_override = sys.argv[sys.argv.index("--backend") + 1]
-
-    segments, backend = transcribe_video(video, audio_out, backend=backend_override)
-    print(json.dumps({"backend": backend, "segments": segments}, indent=2))
+    at = sys.argv.index("--backend") if "--backend" in sys.argv else None
+    forced = sys.argv[at + 1] if at is not None and at + 1 < len(sys.argv) else None
+    if at is not None and forced not in BACKENDS:
+        raise SystemExit(f"unknown backend {forced!r}: use {', '.join(BACKENDS)}")
+    chosen = current(forced)
+    if chosen is None:
+        raise SystemExit("No usable transcription backend. Run transcription.py to see why.")
+    segments = transcribe_video(video, audio_out, chosen)
+    print(json.dumps({"backend": chosen.backend, "model": chosen.model, "segments": segments}, indent=2))

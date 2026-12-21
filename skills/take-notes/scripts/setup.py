@@ -1,49 +1,60 @@
 #!/usr/bin/env python3
-"""Setup / preflight for /watch.
+"""Setup / preflight for /take-notes.
 
 Modes:
-  setup.py --check      Silent preflight. Exit 0 if ready, 2/3/4 on failure.
-  setup.py --json       Machine-readable status for Claude to parse.
-  setup.py              Installer. Auto-installs deps, scaffolds .env, marks SETUP_COMPLETE.
+  setup.py --check            Silent preflight. Exit 0 if ready, 2/3/4 on failure.
+  setup.py --json             Machine-readable status for the agent to parse.
+  setup.py --set-key BACKEND  Prompt for BACKEND's API key and store it. Run it
+                              yourself in a terminal: the agent must never see it.
+  setup.py                    Installer. Auto-installs deps, scaffolds .env, marks SETUP_COMPLETE.
+  setup.py --selftest         Run internal asserts and exit.
 
 Design:
 - Silent on success: --check exits 0 with no output when everything's ready so
-  that /watch doesn't spam "setup is complete" on every turn.
+  that /take-notes doesn't spam "setup is complete" on every turn.
 - Idempotent: re-running the installer is safe — it never clobbers existing
   keys and only appends missing ones.
-- SETUP_COMPLETE=true in ~/.config/watch/.env tells us the user has been
-  through a successful installer run at least once.
+- SETUP_COMPLETE=true in ~/take-notes/.env tells us the user has been through a
+  successful installer run at least once. ~/.config/watch/.env, where earlier
+  versions kept it and the keys, is still read but never written.
 - Never sudo. On macOS, auto-install via brew. Elsewhere, print exact commands.
-- Never write an API key to disk automatically — only scaffold placeholders.
+- An API key reaches disk only through --set-key, typed at a hidden prompt.
 """
 from __future__ import annotations
 
+import getpass
 import json
 import os
 import platform
+import re
 import shutil
 import subprocess
 import sys
 from pathlib import Path
 
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+from transcription import BACKENDS, KEYS_FILE, current, key_files, read_env  # noqa: E402
+
+
 REQUIRED_BINARIES = ["ffmpeg", "ffprobe", "yt-dlp"]
-CONFIG_DIR = Path.home() / ".config" / "watch"
-CONFIG_FILE = CONFIG_DIR / ".env"
-ENV_TEMPLATE = """# /watch API configuration
+ENV_TEMPLATE = """# /take-notes API keys — secrets only; every other setting is in config.json.
 #
-# Whisper transcription fallback — used only when yt-dlp cannot get captions
-# (or when you point /watch at a local file with no subtitles).
+# Used only for videos without captions, to transcribe the audio. Which backend
+# runs is chosen with `transcription.py` (or `/take-notes --transcription`);
+# with none chosen, the first key found below in this order wins: Groq,
+# OpenRouter, OpenAI. On an Apple Silicon Mac, `--backend local` needs no key.
 #
-# Groq is preferred: it runs whisper-large-v3 at a fraction of OpenAI's price
-# and is faster in practice. OpenAI is the compatible fallback.
+# Set a key with `uv run setup.py --set-key groq|openrouter|openai`, which
+# prompts for it, or edit this file by hand (keep it chmod 600).
 #
-# Get a Groq key:  https://console.groq.com/keys
-# Get an OpenAI key:  https://platform.openai.com/api-keys
-#
-# Leave both blank to disable Whisper: videos with native captions still work,
-# and videos without them cannot be transcribed.
+# Groq:        https://console.groq.com/keys
+# OpenRouter:  https://openrouter.ai/settings/keys
+# OpenAI:      https://platform.openai.com/api-keys
 
 GROQ_API_KEY=
+OPENROUTER_API_KEY=
 OPENAI_API_KEY=
 """
 
@@ -56,100 +67,97 @@ def _check_binaries() -> list[str]:
     return [b for b in REQUIRED_BINARIES if not _which(b)]
 
 
-_PERM_WARNED: set[str] = set()
-
-
-def _check_file_permissions(path: Path) -> None:
-    """Warn to stderr (once per path per process) if a secrets file is
-    world/group readable."""
-    key = str(path)
-    if key in _PERM_WARNED:
-        return
-    try:
-        mode = path.stat().st_mode
-        if mode & 0o044:
-            _PERM_WARNED.add(key)
-            sys.stderr.write(
-                f"[watch] WARNING: {path} is readable by other users. "
-                f"Run: chmod 600 {path}\n"
-            )
-            sys.stderr.flush()
-    except OSError:
-        pass
-
-
-def _read_env_key(name: str) -> str | None:
-    value = os.environ.get(name)
-    if value and value.strip():
-        return value.strip()
-    if not CONFIG_FILE.exists():
-        return None
-    _check_file_permissions(CONFIG_FILE)
-    try:
-        for line in CONFIG_FILE.read_text(encoding="utf-8").splitlines():
-            line = line.strip()
-            if not line or line.startswith("#") or "=" not in line:
-                continue
-            key, _, raw = line.partition("=")
-            if key.strip() != name:
-                continue
-            raw = raw.strip()
-            if len(raw) >= 2 and raw[0] in ('"', "'") and raw[-1] == raw[0]:
-                raw = raw[1:-1]
-            return raw or None
-    except OSError:
-        return None
+def _env_value(name: str) -> str | None:
+    """`name` from the environment, else the first key file that sets it."""
+    value = (os.environ.get(name) or "").strip()
+    if value:
+        return value
+    for path in key_files():
+        value = (read_env(path).get(name) or "").strip()
+        if value:
+            return value
     return None
-
-
-def _have_api_key() -> tuple[bool, str | None]:
-    if _read_env_key("GROQ_API_KEY"):
-        return True, "groq"
-    if _read_env_key("OPENAI_API_KEY"):
-        return True, "openai"
-    return False, None
 
 
 def is_first_run() -> bool:
     """True if the installer hasn't completed successfully yet."""
-    return _read_env_key("SETUP_COMPLETE") != "true"
+    return _env_value("SETUP_COMPLETE") != "true"
+
+
+def _write_private(path: Path, text: str) -> None:
+    """Write `text` to a file only its owner can read, from its first byte on."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as handle:
+        handle.write(text)
+    try:
+        path.chmod(0o600)  # an existing file keeps its old mode through os.open
+    except OSError:
+        pass
 
 
 def _scaffold_env() -> bool:
-    """Create ~/.config/watch/.env with placeholders if missing."""
-    if CONFIG_FILE.exists():
+    """Create ~/take-notes/.env with placeholders if missing."""
+    if KEYS_FILE.exists():
         return False
-    CONFIG_DIR.mkdir(parents=True, exist_ok=True)
-    CONFIG_FILE.write_text(ENV_TEMPLATE, encoding="utf-8")
-    try:
-        CONFIG_FILE.chmod(0o600)
-    except OSError:
-        pass
+    _write_private(KEYS_FILE, ENV_TEMPLATE)
     return True
 
 
-def _write_setup_complete() -> None:
-    """Idempotently append SETUP_COMPLETE=true to .env.
+def with_entry(text: str, name: str, value: str) -> str:
+    """`text` with `name=value` set: the first live line for `name` replaced, else appended.
 
-    Used only after a fully successful install (deps + key). Future sessions
-    detect this marker to skip wizard-style UI and stay silent.
+    Commented-out lines are left alone; later duplicates are dropped so the file
+    cannot hold two values that disagree.
     """
-    CONFIG_DIR.mkdir(parents=True, exist_ok=True)
-    existing = ""
-    if CONFIG_FILE.exists():
-        existing = CONFIG_FILE.read_text(encoding="utf-8")
-        for line in existing.splitlines():
-            if line.strip().startswith("SETUP_COMPLETE="):
-                return
-        if existing and not existing.endswith("\n"):
-            existing += "\n"
-        CONFIG_FILE.write_text(existing + "SETUP_COMPLETE=true\n", encoding="utf-8")
-    else:
-        CONFIG_FILE.write_text(ENV_TEMPLATE + "\nSETUP_COMPLETE=true\n", encoding="utf-8")
-    try:
-        CONFIG_FILE.chmod(0o600)
-    except OSError:
-        pass
+    pattern = re.compile(rf"^\s*{re.escape(name)}\s*=")
+    out: list[str] = []
+    done = False
+    for line in text.splitlines():
+        if pattern.match(line):
+            if not done:
+                out.append(f"{name}={value}")
+                done = True
+            continue
+        out.append(line)
+    if not done:
+        out.append(f"{name}={value}")
+    return "\n".join(out) + "\n"
+
+
+def _set_entry(name: str, value: str) -> None:
+    existing = KEYS_FILE.read_text(encoding="utf-8") if KEYS_FILE.exists() else ENV_TEMPLATE
+    _write_private(KEYS_FILE, with_entry(existing, name, value))
+
+
+def _write_setup_complete() -> None:
+    """Mark a fully successful install. Future sessions stay silent on --check."""
+    if KEYS_FILE.exists() and read_env(KEYS_FILE).get("SETUP_COMPLETE") == "true":
+        return
+    _set_entry("SETUP_COMPLETE", "true")
+
+
+def cmd_set_key(name: str) -> int:
+    backend = BACKENDS.get(name)
+    if backend is None or backend.key_name is None:
+        keyed = [b.name for b in BACKENDS.values() if b.key_name]
+        print(f"[setup] --set-key takes one of: {', '.join(keyed)}", file=sys.stderr)
+        return 2
+    if not sys.stdin.isatty():
+        # The agent's shell has no terminal: refusing here keeps a key from ever
+        # being passed through the conversation.
+        print(
+            f"[setup] run this yourself in a terminal: uv run {Path(__file__).resolve()} --set-key {name}",
+            file=sys.stderr,
+        )
+        return 2
+    value = getpass.getpass(f"{backend.key_name} (input hidden): ").strip()
+    if not value:
+        print("[setup] empty key — nothing written", file=sys.stderr)
+        return 2
+    _set_entry(backend.key_name, value)
+    print(f"[setup] {backend.key_name} saved to {KEYS_FILE}")
+    return 0
 
 
 def _brew_pkg(missing: list[str]) -> list[str]:
@@ -206,39 +214,37 @@ def _install_hint_windows(missing: list[str]) -> str:
 def _status() -> dict:
     """Structured preflight snapshot.
 
-    `status` describes the *ideal* state (a Whisper key is encouraged), so a
-    keyless install still reports `needs_key` on the very first run — that's
-    the agent's cue to encourage adding one.
+    `status` describes the *ideal* state (a way to transcribe is encouraged), so
+    a fresh install with none still reports `needs_key` on the very first run —
+    that's the agent's cue to encourage one.
 
-    `can_proceed` is the operational gate: /watch can run as long as the
-    binaries are present AND the user has either set a key or already finished
-    setup (consciously opting out of Whisper). A keyless user who completed
-    setup is NOT nagged on every call.
+    `can_proceed` is the operational gate: /take-notes can run as long as the
+    binaries are present AND it can either transcribe or the user already
+    finished setup (consciously opting out). Such a user is NOT nagged on every call.
     """
     missing = _check_binaries()
-    has_key, backend = _have_api_key()
+    choice = current()
+    can_transcribe = choice is not None
     setup_complete = not is_first_run()
 
-    if not missing and has_key:
+    if not missing and can_transcribe:
         status = "ready"
-    elif missing and not has_key:
+    elif missing and not can_transcribe:
         status = "needs_install_and_key"
     elif missing:
         status = "needs_install"
     else:
         status = "needs_key"
 
-    can_proceed = (not missing) and (has_key or setup_complete)
-
     return {
         "status": status,
-        "can_proceed": can_proceed,
+        "can_proceed": (not missing) and (can_transcribe or setup_complete),
         "first_run": not setup_complete,
         "setup_complete": setup_complete,
         "missing_binaries": missing,
-        "whisper_backend": backend,
-        "has_api_key": has_key,
-        "config_file": str(CONFIG_FILE),
+        "can_transcribe": can_transcribe,
+        "transcription": {"backend": choice.backend, "model": choice.model} if choice else None,
+        "keys_file": str(KEYS_FILE),
         "platform": platform.system(),
     }
 
@@ -246,13 +252,13 @@ def _status() -> dict:
 def cmd_check() -> int:
     """Silent-on-success preflight.
 
-    Exit 0 with no output when /watch can run. A keyless user who already
-    finished setup (SETUP_COMPLETE=true) counts as ready — Whisper is
-    encouraged, not required — so they are never nagged on follow-up calls.
+    Exit 0 with no output when /take-notes can run. A user without a way to
+    transcribe who already finished setup (SETUP_COMPLETE=true) counts as ready
+    — transcription is encouraged, not required — so they are never nagged.
 
-    On a state that blocks /watch, print one actionable line to stderr:
+    On a state that blocks /take-notes, print one actionable line to stderr:
       2 → binaries missing
-      3 → genuine first run with no API key (encourage one)
+      3 → genuine first run with no way to transcribe (encourage one)
       4 → both missing
     """
     s = _status()
@@ -262,16 +268,15 @@ def cmd_check() -> int:
     parts = []
     if s["missing_binaries"]:
         parts.append(f"missing binaries: {', '.join(s['missing_binaries'])}")
-    if not s["has_api_key"] and not s["setup_complete"]:
-        parts.append("no Whisper API key (GROQ_API_KEY or OPENAI_API_KEY)")
-    installer = Path(__file__).resolve()
+    if not s["can_transcribe"] and not s["setup_complete"]:
+        parts.append("no transcription backend (an API key, or `transcription.py --backend local` on a Mac)")
     sys.stderr.write(
-        f"[watch] setup incomplete ({'; '.join(parts)}). "
-        f"Run: python3 {installer}\n"
+        f"[take-notes] setup incomplete ({'; '.join(parts)}). "
+        f"Run: uv run {Path(__file__).resolve()}\n"
     )
     sys.stderr.flush()
 
-    if s["missing_binaries"] and not s["has_api_key"]:
+    if s["missing_binaries"] and not s["can_transcribe"]:
         return 4
     if s["missing_binaries"]:
         return 2
@@ -313,28 +318,39 @@ def cmd_install() -> int:
             return 2
 
     created = _scaffold_env()
-    if created:
-        print(f"[setup] created config: {CONFIG_FILE}")
-    else:
-        print(f"[setup] config exists: {CONFIG_FILE}")
+    print(f"[setup] {'created' if created else 'keys file exists'}: {KEYS_FILE}")
 
-    has_key, backend = _have_api_key()
-    if has_key:
+    choice = current()
+    if choice is not None:
         _write_setup_complete()
-        print(f"[setup] ready. whisper backend: {backend}")
+        print(f"[setup] ready. transcription: {choice.backend} · {choice.model}")
         if installed_deps:
-            print("[setup] installed dependencies; /watch is fully set up.")
+            print("[setup] installed dependencies; /take-notes is fully set up.")
         return 0
 
     print("")
-    print("[setup] one step left: add a Whisper API key.")
+    print("[setup] one step left: give it a way to transcribe videos without captions.")
     print("")
-    print(f"  Edit {CONFIG_FILE} and set either:")
-    print("    GROQ_API_KEY=...    (preferred — cheaper, faster; get one at console.groq.com/keys)")
-    print("    OPENAI_API_KEY=...  (fallback; get one at platform.openai.com/api-keys)")
+    print("  On an Apple Silicon Mac, free and keyless (downloads a 1.25 GB model on first use):")
+    print(f"    uv run {SCRIPT_DIR / 'transcription.py'} --backend local")
+    print("  Or store an API key (prompts for it; run it yourself, not through the agent):")
+    print(f"    uv run {Path(__file__).resolve()} --set-key groq|openrouter|openai")
     print("")
-    print("  Without a key, videos with native captions still work; videos without them cannot be transcribed.")
+    print("  Without either, videos with native captions still work; the rest are skipped.")
     return 3
+
+
+def _selftest() -> int:
+    text = "# GROQ_API_KEY=commented\nGROQ_API_KEY=\nOTHER=1\nGROQ_API_KEY=dup\n"
+    assert with_entry(text, "GROQ_API_KEY", "g") == "# GROQ_API_KEY=commented\nGROQ_API_KEY=g\nOTHER=1\n"
+    assert with_entry("A=1", "B", "2") == "A=1\nB=2\n"
+    assert with_entry("", "B", "2") == "B=2\n"
+    assert with_entry("XGROQ_API_KEY=1\n", "GROQ_API_KEY", "g") == "XGROQ_API_KEY=1\nGROQ_API_KEY=g\n"
+    for backend in BACKENDS.values():
+        if backend.key_name:
+            assert f"\n{backend.key_name}=\n" in ENV_TEMPLATE, f"template lacks {backend.key_name}"
+    print("selftest: ok")
+    return 0
 
 
 def main() -> int:
@@ -344,6 +360,13 @@ def main() -> int:
             return cmd_check()
         if arg == "--json":
             return cmd_json()
+        if arg == "--selftest":
+            return _selftest()
+        if arg == "--set-key":
+            if len(sys.argv) < 3:
+                print("[setup] usage: setup.py --set-key groq|openrouter|openai", file=sys.stderr)
+                return 2
+            return cmd_set_key(sys.argv[2])
     return cmd_install()
 
 

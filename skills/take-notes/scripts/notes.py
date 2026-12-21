@@ -12,8 +12,9 @@ with assets/template.html, assets/article-template.html, and SKILL.md's
 which is the point.
 
 It also owns `~/take-notes/config.json`, the one file the user edits by hand:
-the note language and the manual tag vocabulary. One reader, so gallery.py and
-tags.py cannot disagree about what a malformed config means.
+the note language, the manual tag vocabulary, the theme and the transcription
+backend. API keys never go here: they are in ~/take-notes/.env. One reader, so
+gallery.py and tags.py cannot disagree about what a malformed config means.
 """
 from __future__ import annotations
 
