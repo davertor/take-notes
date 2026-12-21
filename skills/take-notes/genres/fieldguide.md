@@ -7,9 +7,9 @@ when: several things of one kind described on shared axes — tools, models, pro
 
 # Genre — field guide (a comparative catalogue)
 
-The body contract for a source that presents **several things of one kind on shared axes** — tools, models, products, options, the papers in a survey. A reader scans it to pick, not to follow an argument, so the note is a matrix, a card per thing, and a recommendation. Everything in SKILL.md's `## Rules` still applies; this file only replaces `## Sections`.
+The body contract for a source that presents **several things of one kind on shared axes** — tools, models, products, options, the papers in a survey. A reader scans it to pick, not to follow an argument, so the note is a matrix, a card per thing, and a recommendation.
 
-Pass `--genre fieldguide` in Step 5. The template numbers sections and entries itself — never write the numbers.
+Pass `--genre fieldguide` in Step 5. The template numbers sections and entries itself: write them without numbers.
 
 ## Extract
 
@@ -69,4 +69,4 @@ The genre's class vocabulary — the one exception to `## Rules`' "no classes":
 - `<ol class="flow">` — a pipeline: 3–6 `<li><strong>Step</strong> one-line gloss</li>`, rendered as a row of numbered boxes. At most one per note, usually in the summary, for the workflow the things plug into.
 - `entry`, `tagline`, `verdict`, `picks`, `pick`, `eyebrow`, `price` — as in the skeletons above. Nothing else: no inline `style`, no other classes.
 
-Length: 5–15 entries; a source with fewer than four things of one kind is not a catalogue — write it as an offprint.
+A source with fewer than four things of one kind is not a catalogue: write it as an offprint.
