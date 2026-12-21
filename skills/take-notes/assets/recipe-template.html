@@ -114,7 +114,7 @@ figcaption {
   position: absolute; left: 0; bottom: 0; z-index: 1;
   display: inline-flex; align-items: center; gap: .35rem; padding: .32rem .6rem;
   background: var(--pen); color: var(--paper);
-  font: 500 .62rem/1 var(--font-ui);
+  font: 500 .68rem/1 var(--font-ui);
   letter-spacing: calc(.12em * var(--label-tracking)); text-transform: var(--label-case);
 }
 .kicker {
@@ -147,7 +147,7 @@ h1 {
 .watch:hover span { transform: translateX(2px); }
 .sources { display: flex; flex-wrap: wrap; gap: .45rem 1.2rem; margin: .95rem 0 0; }
 .sources a {
-  font: 500 .64rem/1 var(--font-ui);
+  font: 500 .68rem/1 var(--font-ui);
   letter-spacing: calc(.07em * var(--label-tracking)); text-transform: var(--label-case);
   color: var(--ink-45); text-decoration: none; transition: color .2s ease;
 }
@@ -155,7 +155,7 @@ h1 {
 .sources a:hover { color: var(--pen); }
 .tags { display: flex; flex-wrap: wrap; gap: .35rem; margin: .95rem 0 0; }
 .tag {
-  font: 500 .6rem/1.35 var(--font-ui);
+  font: 500 .68rem/1.35 var(--font-ui);
   letter-spacing: calc(.1em * var(--label-tracking)); text-transform: var(--label-case); color: var(--ink-45);
   border: var(--border) solid var(--rule);
   border-radius: var(--radius); padding: .18rem .42rem;
@@ -165,6 +165,20 @@ h1 {
 /* The ticket: the Card section's <dl>, lifted here by the script. One column
    per fact — label over value — so nothing needs a wrapper. */
 #index { margin-top: 1.5rem; }
+/* Wide screens: the cover sits beside the title instead of above it, so the
+   ingredients and the first steps reach the first screen. The ticket spans
+   both columns underneath. */
+@media (min-width: 1100px) {
+  .masthead:has(> .poster) {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 30rem);
+    grid-template-rows: 1fr; column-gap: 3rem;
+  }
+  .masthead:has(> .poster) > * { grid-column: 1; }
+  .masthead:has(> .poster) > h1 { align-self: end; }
+  .masthead:has(> .poster) > .watch { justify-self: start; }
+  .masthead > .poster { grid-column: 2; grid-row: 1 / span 5; margin: 0; align-self: start; }
+  .masthead:has(> .poster) > #index { grid-column: 1 / -1; }
+}
 #index:empty { display: none; }
 #index h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 #index dl {
@@ -173,14 +187,14 @@ h1 {
   margin: 0; border: var(--border) solid var(--ink); background: var(--surface); overflow-x: auto; border-radius: var(--radius); }
 #index dt {
   padding: .65rem .95rem .1rem; margin: 0;
-  font: 500 .58rem/1.4 var(--font-ui);
+  font: 500 .7rem/1.4 var(--font-ui);
   letter-spacing: calc(.14em * var(--label-tracking)); text-transform: var(--label-case); color: var(--ink-45);
   border-left: 1px dashed var(--rule);
 }
 #index dd {
   padding: 0 .95rem .65rem; margin: 0;
   font: 600 1rem/1.3 var(--font-display); font-variation-settings: var(--display-axes);
-  border-left: 1px dashed var(--rule); white-space: nowrap;
+  border-left: 1px dashed var(--rule);
 }
 #index dt:first-of-type, #index dd:first-of-type { border-left: none; }
 
@@ -197,8 +211,12 @@ h1 {
 .rail:empty { display: none; }
 .rail h2 {
   margin: 0 0 1rem; padding: 0 0 .7rem; border-bottom: var(--border) solid var(--rule);
-  font: 500 .64rem/1 var(--font-ui);
-  letter-spacing: calc(.15em * var(--label-tracking)); text-transform: var(--label-case); color: var(--ink-45);
+}
+/* The sections a cook returns to with their hands full read as headings, not
+   as labels: ingredients, steps, tips. */
+.rail h2, #body > section > h2 {
+  font: var(--display-weight) 1.35rem/1.2 var(--font-display); font-variation-settings: var(--display-axes);
+  letter-spacing: var(--display-tracking); color: var(--ink);
 }
 .rail h3 {
   margin: 1.2rem 0 .45rem;
@@ -230,7 +248,7 @@ nav.spy {
 nav.spy::-webkit-scrollbar { display: none; }
 nav.spy a {
   position: relative; text-decoration: none; white-space: nowrap;
-  font: 500 .64rem/1 var(--font-ui);
+  font: 500 .7rem/1 var(--font-ui);
   letter-spacing: calc(.09em * var(--label-tracking)); text-transform: var(--label-case);
   color: var(--ink-70); padding-bottom: .4rem; transition: color .25s ease;
 }
@@ -244,15 +262,11 @@ nav.spy a[aria-current="true"]::after { transform: scaleX(1); }
 
 article { max-width: var(--measure); margin-inline: auto; padding: 2.5rem 3rem 0; }
 #body > section {
-  padding: 0 0 2.5rem; margin: 0 0 2.5rem;
+  padding: 0 0 1.75rem; margin: 0 0 1.75rem;
   border-bottom: var(--border) solid var(--rule); scroll-margin-top: 4.5rem;
 }
 #body > section:last-child { border-bottom: none; margin-bottom: 0; }
-#body > section > h2 {
-  margin: 0 0 1rem;
-  font: 500 .66rem/1.45 var(--font-ui);
-  letter-spacing: calc(.1em * var(--label-tracking)); text-transform: var(--label-case); color: var(--ink-45);
-}
+#body > section > h2 { margin: 0 0 1rem; }
 #body > section > h3 {
   font: 600 1.08rem/1.35 var(--font-display); font-variation-settings: var(--display-axes);
   margin: 1.75rem 0 .55rem;
@@ -270,35 +284,41 @@ article { max-width: var(--measure); margin-inline: auto; padding: 2.5rem 3rem 0
 }
 #body > section.is-takeaway strong { font-weight: 500; }
 
-/* Steps: a numeral in the margin — or the timestamp, when the step opens with
-   one — and the instruction beside it. The script wraps each step's text so
-   the grid has one cell to place; with JS off it is an ordinary list. */
+/* Steps: a numeral in the margin, 1 to N, with the video timestamp under it
+   when the step opens with one, and the instruction beside it. The script
+   wraps each step's text so the grid has one cell to place; with JS off it is
+   an ordinary list. */
 .steps { list-style: none; padding: 0; margin: 0; counter-reset: step; }
 .steps > li {
   counter-increment: step; margin: 0; padding: 1.1rem 0;
-  display: grid; grid-template-columns: 3.6rem minmax(0, 1fr); gap: 0 1rem;
+  display: grid; grid-template-columns: 3.6rem minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0 1rem;
   border-top: 1px dashed var(--rule);
 }
 .steps > li:first-child { border-top: none; padding-top: 0; }
 .steps > li::before {
-  content: counter(step, decimal-leading-zero); grid-column: 1;
+  content: counter(step); grid-column: 1; grid-row: 1;
   font: var(--display-weight) 1.7rem/1 var(--font-display); font-variation-settings: var(--display-axes);
   color: var(--pen);
 }
-.steps > li:has(> .stamp)::before { content: none; }
 .steps .stamp {
-  grid-column: 1; align-self: start; padding-top: .3rem;
+  grid-column: 1; grid-row: 2; align-self: start; padding-top: .45rem;
   font: 500 .72rem/1 var(--font-ui);
   font-variant-numeric: tabular-nums; text-decoration: none;
 }
-.steps .do { grid-column: 2; min-width: 0; }
+.steps .stamp::before { content: "\25B8\00A0"; }
+.steps .do { grid-column: 2; grid-row: 1 / span 2; min-width: 0; }
+/* The step's time, setting and any agent mark on them, on a row of their own
+   under the sentence rather than wrapping wherever the sentence ends. */
+.steps .chips { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-top: .55rem; }
+.steps .chips .time, .steps .chips .setting { margin: 0; }
+.steps .chips .auto { margin: 0 .1rem 0 -.15rem; }
 .steps .do > strong {
   display: block; margin: 0 0 .3rem;
   font: 600 1.08rem/1.3 var(--font-display); font-variation-settings: var(--display-axes);
 }
 .time, .setting {
   display: inline-block; margin: .45rem .3rem 0 0; padding: .2rem .5rem;
-  font: 500 .6rem/1.3 var(--font-ui);
+  font: 500 .7rem/1.3 var(--font-ui);
   letter-spacing: calc(.08em * var(--label-tracking)); text-transform: var(--label-case); vertical-align: middle;
 }
 .time { background: var(--pen); color: var(--paper); }
@@ -311,6 +331,21 @@ article { max-width: var(--measure); margin-inline: auto; padding: 2.5rem 3rem 0
   cursor: help;
 }
 .setting { border: var(--border) solid var(--rule); color: var(--ink-70); border-radius: var(--radius); }
+
+/* Tips: the part of the page a cook reads, set apart as a card. Gaps: the
+   small print, quieter. Both found by class, so the language does not matter. */
+#body > section:has(> ul.tips) > ul.tips {
+  list-style: none; padding: 1.1rem 1.3rem; margin: 0;
+  background: var(--surface); border-left: 2px solid var(--pen); border-radius: var(--radius);
+}
+ul.tips > li { padding: 0; margin: 0 0 .85rem; }
+ul.tips > li:last-child { margin-bottom: 0; }
+ul.tips > li > strong:first-child {
+  display: block;
+  font: 600 1.02rem/1.35 var(--font-display); font-variation-settings: var(--display-axes);
+}
+#body > section:has(> ul.gaps) { font-size: .92rem; color: var(--ink-70); }
+#body > section:has(> ul.gaps) strong { color: var(--ink); }
 
 /* A run of figures — the gallery — lays out two up. */
 #body > section:has(> figure + figure) {
@@ -345,6 +380,15 @@ footer a { color: inherit; text-decoration-color: var(--rule); }
     border-right: none; border-bottom: var(--border) solid var(--rule); padding: 1.5rem 2rem 1.75rem;
   }
   article, nav.spy, footer { padding-left: 2rem; padding-right: 2rem; }
+  /* The ticket becomes a label | value list: columns of six facts never fit. */
+  #index dl {
+    grid-auto-flow: row; grid-template-columns: max-content minmax(0, 1fr); grid-template-rows: none;
+    width: 100%; overflow: visible;
+  }
+  #index dt, #index dd { border-left: none; border-top: 1px dashed var(--rule); padding: .55rem .9rem; }
+  #index dt { align-self: center; }
+  nav.spy { gap: 1rem; }
+  #index dt:first-of-type, #index dd:first-of-type { border-top: none; }
   #body > section:has(> figure + figure) { grid-template-columns: 1fr; }
   table { display: block; width: max-content; max-width: 100%; overflow-x: auto; }
 }
@@ -364,8 +408,12 @@ footer a { color: inherit; text-decoration-color: var(--rule); }
   .masthead { padding: 0 0 1rem; }
   .layout { display: block; }
   .rail { width: auto; position: static; padding: 0 0 1rem; border-right: none; border-bottom: 1pt solid #000; background: none; }
-  article { padding: 1rem 0 0; }
-  #body > section { break-inside: avoid; }
+  article, footer { max-width: none; padding-inline: 0; }
+  article { padding-top: 1rem; }
+  .ingredients { columns: 2; column-gap: 2rem; }
+  .ingredients li { break-inside: avoid; }
+  #body > section { break-inside: avoid; padding-bottom: 1rem; margin-bottom: 1rem; }
+  #body > section:has(> ul.tips) > ul.tips { background: none; }
   .steps > li { break-inside: avoid; }
   .time { border: 1pt solid #000; }
   .auto { border: 1pt dashed #000; color: #000; }
@@ -444,6 +492,21 @@ footer a { color: inherit; text-decoration-color: var(--rule); }
       var text = strong.nextSibling;
       if (text.nodeType === 3) text.textContent = text.textContent.replace(/^(\s| )*[—–-]\s*/, '');
     }
+    // The step's chips (time, setting, and an agent mark right after one)
+    // move to a row of their own; a mark inside the sentence stays put.
+    var chips = document.createElement('span'); chips.className = 'chips';
+    var kids = Array.prototype.slice.call(cell.children);
+    var take = kids.map(function (el) {
+      return el.classList.contains('time') || el.classList.contains('setting');
+    });
+    kids.forEach(function (el, i) {
+      if (el.classList.contains('auto') && i > 0 && take[i - 1]) take[i] = true;
+    });
+    kids.forEach(function (el, i) { if (take[i]) chips.appendChild(el); });
+    if (chips.children.length) {
+      cell.innerHTML = cell.innerHTML.replace(/(\s|&nbsp;)+$/, '');
+      cell.appendChild(chips);
+    }
     li.innerHTML = '';
     if (stamp) li.appendChild(stamp);
     li.appendChild(cell);
@@ -473,6 +536,12 @@ footer a { color: inherit; text-decoration-color: var(--rule); }
     if (pantry && section.querySelector('ul.ingredients')) { pantry.appendChild(section); return; }
 
     Array.prototype.slice.call(section.querySelectorAll('.steps > li')).forEach(reflowStep);
+    // A tip's title sits on its own line, so the dash that joined it to the
+    // explanation in running text goes.
+    Array.prototype.slice.call(section.querySelectorAll('ul.tips > li > strong:first-child')).forEach(function (strong) {
+      var text = strong.nextSibling;
+      if (text && text.nodeType === 3) text.textContent = text.textContent.replace(/^\s*[—–-]\s*/, '');
+    });
     section.id = slug(group.label, i);
     if (takeawayWords.test(group.label)) section.classList.add('is-takeaway');
     body.appendChild(section);
