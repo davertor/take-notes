@@ -46,15 +46,20 @@ Then take each field from the **first** place in its row that has it:
 
 ## Filling the method
 
-Extraction can leave the method short of what a cook needs at the stove: a heat, a step time, an oven setting, a pan size, a doneness cue. Fill those, and the card's *Active time*, *Total time* and *Setup*. Ingredient quantities stay exactly as the source gave them, vague ones included (*a handful of*): a guessed gram makes a different dish.
+Extraction can leave the method short of what a cook needs at the stove, in two ways. Fill both, and the card's *Active time*, *Total time* and *Setup*. Ingredient quantities stay exactly as the source gave them, vague ones included (*a handful of*): a guessed gram makes a different dish.
 
-1. **Look, in order:** the author's own page for the same recipe when the source links one (via `WebFetch`) → the source's own text elsewhere → the standard method for that exact dish, from cooking knowledge.
-2. **Mark every fill** with `<span class="auto" title="…">✦</span>` right after the filled value, in a step or a card `<dd>`. The `title` names what was added and its basis in a few words (*Heat: typical for this dish*). The mark follows the value and leaves the author's words untouched.
-3. **Log every fill in *Gaps***, one line each, opening with the mark: `<li><span class="auto">✦</span> <strong>Step 4 heat</strong> — medium, typical for this dish; the author gives none</li>`. Name a fetched page as the basis; call knowledge *typical for this dish*. Close *Gaps* with the legend `<p><span class="auto">✦</span> Filled in by the agent: not in the original recipe.</p>`. Any mark makes *Gaps* mandatory.
+- **A value missing from a step:** a heat, a step time, an oven setting, a pan size, a doneness cue.
+- **A technique named but never shown.** The source says the tomatoes are *blanched and peeled*, the butter *clarified*, the eggs *tempered*, the case *blind-baked*, and moves on: the result appears on screen, the how does not. A cook who has never done it is stuck at that line. Write the technique out as a step of its own, the 2–4 actions it takes with their time and cue (*score a cross in the base, 20–30 s in boiling water, straight into iced water, the skin slips off from the cut*), and place it where the cook has to do it: before the step that uses its result, or at the start when it is prep that step assumes done. Water, ice or salt the technique itself uses go in the step's sentence, not in *Ingredients*. A technique the source does show, however briefly, is not a fill.
+
+1. **Look, in order:** the author's own page for the same recipe when the source links one (via `WebFetch`) → the source's own text elsewhere → the standard method for that exact dish, from cooking knowledge. A named technique you cannot find in the author's words is written from the standard method for that technique.
+2. **Mark every fill** with `<span class="auto" title="…">✦</span>`. The `title` names what was added and its basis in a few words (*Heat: typical for this dish*). The mark follows the value and leaves the author's words untouched:
+   - a value: right after it, in a step or a card `<dd>`;
+   - an added step: at the end of its `<strong>`, `<li><strong>Blanch and peel the tomato <span class="auto" title="Step added: the author blanches it but does not show how">✦</span></strong> — …</li>`. A video step's timestamp links to where the source names the technique; with no such moment, leave the link out.
+3. **Log every fill in *Gaps***, one line each, opening with the mark: `<li><span class="auto">✦</span> <strong>Step 4 heat</strong> — medium, typical for this dish; the author gives none</li>`, or for an added step `<li><span class="auto">✦</span> <strong>Step 2, blanching</strong> — the author says the tomato is blanched and peeled but does not show how; standard method</li>`. Name a fetched page as the basis; call knowledge *typical for this dish*, or *standard method* for a technique. Close *Gaps* with the legend `<p><span class="auto">✦</span> Filled in by the agent: not in the original recipe.</p>`. Any mark makes *Gaps* mandatory.
 4. **Ground every fill.** Prefer a range or a cue to false precision (*6–8 min, until golden*). What you cannot ground stays *Not stated* and goes to *Gaps* without a mark.
-5. **The source wins.** A fill occupies a blank only: if the author says 10 min, the step says 10 min.
+5. **The source wins.** A fill occupies a blank only: if the author says 10 min, the step says 10 min, and if the author shows how they blanch, the step is theirs.
 
-Done when every step that uses heat names one, every timed action has a time or a doneness cue, the *Setup* the method depends on is on the card, and every mark has its line in *Gaps*.
+Done when every step that uses heat names one, every timed action has a time or a doneness cue, every technique the method relies on is shown either by the source or by a marked step, the *Setup* the method depends on is on the card, and every mark has its line in *Gaps*.
 
 ## Sections
 
@@ -96,7 +101,7 @@ Mandatory, in this order:
    </dl>
    ```
 3. `<h2>Ingredients</h2>` — a `<ul class="ingredients">`, quantity in `<strong>`, then the ingredient and its state: `<li><strong>200 g</strong> flour, sifted</li>`. The state matters as much as the amount — *very ripe*, *room temperature*, *melted*. **Keep the source's units as written**: a cup of flour and a cup of sugar weigh different things, so a converted gram is a guess. When the dish has components (the dough, the filling), an `<h3>` per component, each with its own `<ul class="ingredients">`.
-4. `<h2>Steps</h2>` — an `<ol class="steps">`, one `<li>` per step, 6–15 steps:
+4. `<h2>Steps</h2>` — an `<ol class="steps">`, one `<li>` per step, 6–15 steps, the ones *Filling the method* adds included:
 
    ```html
    <li><a href="https://youtu.be/<ID>?t=754s">12:34</a> — <strong>Brown the onion</strong> — Medium heat, stirring every minute, until the edges turn deep gold; pale onion makes a flat sauce. <span class="time">12 min</span> <span class="setting">medium heat</span></li>
@@ -116,6 +121,6 @@ The genre's class vocabulary — the one exception to `## Rules`' "no classes":
 
 - `facts` on the card's `<dl>`, `ingredients` on each ingredient `<ul>`, `steps` on the method `<ol>`. The template lifts **the section** that holds each one, so each belongs to exactly one section — *Ingredients* may hold several `ul.ingredients`, one per component.
 - `tips` on the Tips `<ul>` and `gaps` on the Gaps `<ul>`: the template styles those sections by class, so the note's language does not matter.
-- `<span class="time">` and `<span class="setting">` inside a step, and `<span class="auto" title="…">✦</span>` for an agent fill, in a step, a card `<dd>` or *Gaps*. Nothing else: no inline `style`, no other classes.
+- `<span class="time">` and `<span class="setting">` inside a step, and `<span class="auto" title="…">✦</span>` for an agent fill, in a step (an added step's `<strong>` included), a card `<dd>` or *Gaps*. Nothing else: no inline `style`, no other classes.
 
 Language: headings and card labels in the note's language — *Descripción, Ficha, Ingredientes, Pasos, Trucos, Galería, Errores detectados*; *Categoría, Rinde, Tiempo activo, Tiempo total, Montaje*, and *Desayuno, Entrante, Principal, Guarnición, Picoteo, Postre, Pan y masas, Salsa y conserva, Bebida*. Structure unchanged. The icon's legend reads *Rellenado por el agente: no figura en la receta original*, and each mark's `title` is in Spanish too.

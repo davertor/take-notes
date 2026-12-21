@@ -31,6 +31,11 @@ written by hand; the version and the tag come from `cz bump` — see
   label | value list, and on wide screens values wrap instead of overflowing.
 - **Steps are numbered 1 to N again in video recipes.** The video timestamp
   used to replace the number; it now sits under it as a small link.
+- **Recipes explain a technique the source names but never shows.** When the
+  author says the tomatoes are *blanched and peeled* and moves on, the note
+  used to copy that line, leaving a cook who has never blanched stuck there.
+  The agent now writes the technique out as a step of its own where the cook
+  has to do it, its name marked with the ✦ badge and logged in *Gaps*.
 
 ### Changed
 
