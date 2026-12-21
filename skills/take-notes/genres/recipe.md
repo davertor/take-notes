@@ -9,7 +9,7 @@ when: a dish — ingredients with quantities and a method with times
 
 The body contract for a source that is **a dish**: ingredients with quantities and a method with times. The note is a page in the user's own cookbook — kept to cook from, and found again months later by what kind of dish it is and how long it takes. It is not a study note about cooking: no takeaway, no glossary.
 
-Pass `--genre recipe` in Step 5. The template lifts the card and the ingredients out of the body on its own, numbers the steps, and puts a video's timestamps in the margin: write each step without a number.
+Pass `--genre recipe` in Step 5. The template lifts the card and the ingredients out of the body on its own, numbers the steps 1 to N with a video's timestamp under each number: write each step without a number.
 
 **What the author stated is the recipe**, copied as said. You assign two things yourself: the category, from the closed list under *Sections*, and the marked fills of *Filling the method*.
 
@@ -103,18 +103,19 @@ Mandatory, in this order:
    ```
 
    The timestamp link opens the step only when the source is a video (absolute `?t=<seconds>s`); leave it out for a page. The `<strong>` names the action; the sentence says **how, the cue that it is done, and the warning** where the source gives one — what you need with your hands full, not the theory. Close with the `<span class="time">` the step takes and the `<span class="setting">` it needs, when the source gives them.
-5. `<h2>Tips</h2>` — a `<ul>` of `<li><strong>tip</strong> — why it works</li>`: the source's substitutions, doneness cues, make-ahead and storage. 3–6 items, each one the source said.
+5. `<h2>Tips</h2>` — a `<ul class="tips">` of `<li><strong>tip</strong> — why it works</li>`: the source's substitutions, doneness cues, make-ahead and storage. 3–6 items, each one the source said.
 
 Optional — include only when the source actually earns it, never as an empty heading:
 
 - `<h2>Gallery</h2>` — up to 6 `<figure><img src="…" alt="…"><figcaption>…</figcaption></figure>` with the source's own photos of the stages or the finished dish (`web.md` returns them; verify each URL serves an image). For a video, skip it: the poster is in the masthead and every step already links to its minute.
-- `<h2>Gaps</h2>` — what you would trip over cooking from the source: amounts never measured (*a glass*, *a splash*), a missing tin size, no doneness test, times that contradict each other, a step skipped on screen. One `<li>` each, saying what is missing and what it decides. Filled values are logged here as *Filling the method* says.
+- `<h2>Gaps</h2>` — a `<ul class="gaps">` of what you would trip over cooking from the source: amounts never measured (*a glass*, *a splash*), a missing tin size, no doneness test, times that contradict each other, a step skipped on screen. One `<li>` each, saying what is missing and what it decides. Filled values are logged here as *Filling the method* says.
 
 ## Blocks
 
 The genre's class vocabulary — the one exception to `## Rules`' "no classes":
 
 - `facts` on the card's `<dl>`, `ingredients` on each ingredient `<ul>`, `steps` on the method `<ol>`. The template lifts **the section** that holds each one, so each belongs to exactly one section — *Ingredients* may hold several `ul.ingredients`, one per component.
+- `tips` on the Tips `<ul>` and `gaps` on the Gaps `<ul>`: the template styles those sections by class, so the note's language does not matter.
 - `<span class="time">` and `<span class="setting">` inside a step, and `<span class="auto" title="…">✦</span>` for an agent fill, in a step, a card `<dd>` or *Gaps*. Nothing else: no inline `style`, no other classes.
 
 Language: headings and card labels in the note's language — *Descripción, Ficha, Ingredientes, Pasos, Trucos, Galería, Errores detectados*; *Categoría, Rinde, Tiempo activo, Tiempo total, Montaje*, and *Desayuno, Entrante, Principal, Guarnición, Picoteo, Postre, Pan y masas, Salsa y conserva, Bebida*. Structure unchanged. The icon's legend reads *Rellenado por el agente: no figura en la receta original*, and each mark's `title` is in Spanish too.

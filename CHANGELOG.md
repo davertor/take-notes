@@ -23,6 +23,15 @@ written by hand; the version and the tag come from `cz bump` — see
   Ingredient quantities are still never estimated, and a fill never overrides
   something the author said.
 
+### Fixed
+
+- **The recipe card no longer overprints itself on a phone or tablet.** Its
+  values could not wrap, so below ~1000 px the columns shrank under them and
+  each value was drawn over the next. Under 900 px the card is now a
+  label | value list, and on wide screens values wrap instead of overflowing.
+- **Steps are numbered 1 to N again in video recipes.** The video timestamp
+  used to replace the number; it now sits under it as a small link.
+
 ### Changed
 
 - **Features gather on `dev` and ship together.** Feature and fix PRs now
@@ -30,6 +39,14 @@ written by hand; the version and the tag come from `cz bump` — see
   merged with a merge commit, releases them as a single version. `main` stays
   the default branch and only ever holds released code, so installs never pick
   up work in progress.
+- **The recipe page reads like a recipe.** Ingredients, Steps and Tips get
+  real headings instead of 10 px labels; a step's time and setting chips sit
+  on a row of their own; Tips is a card and Gaps is set quieter (the contract
+  adds `class="tips"` and `class="gaps"`, so older notes simply keep the plain
+  look); the step list is denser (about a fifth shorter); on wide screens
+  the cover sits beside the title, which brings the ingredients and first
+  steps ~300 px higher; no text is smaller than ~11 px;
+  and the printed page uses the full width with ingredients in two columns.
 
 ## [1.8.0]
 
