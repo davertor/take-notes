@@ -5,7 +5,7 @@ All notable changes to this project are documented here, in the
 written by hand; the version and the tag come from `cz bump` — see
 [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## [1.9.0]
+## [Unreleased]
 
 ### Added
 
@@ -34,12 +34,18 @@ written by hand; the version and the tag come from `cz bump` — see
 
 ### Changed
 
+- **Features gather on `dev` and ship together.** Feature and fix PRs now
+  target `dev`, where nothing is released; one PR from `dev` into `main`,
+  merged with a merge commit, releases them as a single version. `main` stays
+  the default branch and only ever holds released code, so installs never pick
+  up work in progress.
 - **The recipe page reads like a recipe.** Ingredients, Steps and Tips get
   real headings instead of 10 px labels; a step's time and setting chips sit
   on a row of their own; Tips is a card and Gaps is set quieter (the contract
   adds `class="tips"` and `class="gaps"`, so older notes simply keep the plain
-  look); the step list is denser (about a fifth shorter); on wide screens the cover sits beside the title, which brings the
-  ingredients and first steps ~300 px higher; no text is smaller than ~11 px;
+  look); the step list is denser (about a fifth shorter); on wide screens
+  the cover sits beside the title, which brings the ingredients and first
+  steps ~300 px higher; no text is smaller than ~11 px;
   and the printed page uses the full width with ingredients in two columns.
 
 ## [1.8.0]
