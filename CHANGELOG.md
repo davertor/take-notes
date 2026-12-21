@@ -5,6 +5,16 @@ All notable changes to this project are documented here, in the
 written by hand; the version and the tag come from `cz bump` — see
 [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## [1.9.0]
+
+### Added
+
+- **Instagram, TikTok and Facebook are documented and fail with a reason.**
+  yt-dlp already reads their metadata, but they publish no captions, so a note
+  needs a Whisper key; without one `transcript.py` now says so instead of only
+  reporting a missing transcript. `references/youtube.md` covers what differs
+  there: a generic title, a description that is the post's text, no video ID.
+
 ## [1.8.0]
 
 ### Added

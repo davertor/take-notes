@@ -47,6 +47,15 @@ The description and chapters are **companions to the transcript, never the body*
 
 The video ID is what makes the timestamped outline clickable, and what switches Step 5's renderer to the two-pane video layout — carry it back.
 
+## Instagram, TikTok and Facebook
+
+yt-dlp reads these without a login, but they publish **no caption track**, so a transcript always comes from Whisper and needs the API key from Preflight; without one, the run ends under *Failure* below. Two things differ from YouTube:
+
+- **The title is generic** (`Video by <account>`). Name the note after the subject the description gives, and keep the account as the byline.
+- **The description is the post's text**, often with quantities or a pointer to an app or link for the full recipe. It is a companion like any description: it never replaces the audio, and a recipe it only points to is a *Gap*, not something to guess.
+
+No video ID comes back, so the note has no poster or timestamp links: pass the URL you were given (without tracking parameters such as `?hvrq=`) and leave `--video-id` off.
+
 ## Failure
 
 **Exit code 1 means no transcript** — captions missing and Whisper unavailable or failed. Report that and stop. Do not write notes from the title and description. `/yt-watch` with frames is the fallback the user can choose.

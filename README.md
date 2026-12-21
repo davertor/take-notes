@@ -96,7 +96,7 @@ conversation, in any tool it's installed in.
 
 | | |
 |---|---|
-| **YouTube** | any video URL, including the many non-YouTube sites yt-dlp supports |
+| **YouTube** | any video URL, including the many non-YouTube sites yt-dlp supports; Instagram reels, TikTok and Facebook work too, but have no captions, so they need a Whisper key |
 | **Local media** | video or audio already on disk |
 | **Web articles** | blog posts, docs pages, news articles |
 | **arXiv papers** | full text via arXiv's HTML rendering, not just the abstract |
