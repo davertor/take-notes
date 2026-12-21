@@ -192,7 +192,9 @@ obvious — a wrong genre is worse than the plain one. Override it for a run wit
 `--genre` or in words ("write it as a recipe"); the skill says which genre it
 chose whenever it is not the offprint. Each genre is one contract under
 [`skills/take-notes/genres/`](skills/take-notes/genres/) — a front-matter block
-naming its layout and the "the source is…" line the router reads, then the
+naming its layout and the "the source is…" line the router reads, then
+`## Extract` — the facts the genre needs and where to get them, like a recipe's
+quantities from the page's structured data or the video description — then the
 sections the skill writes — rendered by one of three layouts under `assets/`;
 the colour [theme](#theme) applies to all of them.
 

@@ -5,6 +5,37 @@ All notable changes to this project are documented here, in the
 written by hand; the version and the tag come from `cz bump` — see
 [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## [1.7.0]
+
+### Added
+
+- **A genre now says what to extract, not only how to write.** Every contract
+  under `genres/` opens with `## Extract`: the facts that genre needs and where
+  they are stated most exactly, in order. Step 1 fetches every source the same
+  way, before anyone knows it is a recipe, so `SKILL.md` Step 3 gains a step
+  between picking the genre and writing: work through the contract's
+  `## Extract`, run the extra fetches it names, and send whatever is still
+  missing to the genre's gaps, never to an estimate. A user genre written
+  before this keeps working unchanged.
+- **Recipes take their quantities from where they are written down.** The
+  recipe contract names the source of every card field in precedence order —
+  the page's structured data, its recipe card, the video description, the
+  transcript — and settles the cases it used to leave open: two sources that
+  disagree (the author's own words win, and *Gaps* names the difference), a
+  video with three separate dishes (one note each), a source with no
+  quantities at all.
+- **`scripts/structured.py` reads a page's schema.org `Recipe`.** Most recipe
+  sites embed one for search engines, with the ingredients verbatim, the
+  instructions, the yield and ISO-8601 times; reading it is deterministic,
+  where `WebFetch` is a model that can paraphrase *200 g* away. Stdlib only.
+  A page without one, or behind bot protection, exits non-zero and the note
+  falls back to the page text.
+- **Videos hand back their description and chapters.** `transcript.py` prints
+  them beside the transcript — cooking channels put the exact quantities in
+  the description, and the chapters mark where each step starts. They
+  complement the transcript and never replace it: with no transcript the
+  skill still stops.
+
 ## [1.6.0]
 
 ### Added

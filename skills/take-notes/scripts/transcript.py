@@ -12,6 +12,7 @@ stop rather than write notes from a title and a description.
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import shutil
 import sys
@@ -85,6 +86,40 @@ def duration_seconds(info: dict, segments: list[dict]) -> float:
         except (TypeError, ValueError):
             pass
     return float(segments[-1]["end"]) if segments else 0.0
+
+
+def format_chapters(chapters: list[dict] | None) -> list[str]:
+    """One '- MM:SS (<s>s) — title' line per chapter; [] when there are none."""
+    return [
+        f"- {format_time(c['start_time'])} ({int(c['start_time'])}s) — {c['title']}"
+        for c in chapters or []
+    ]
+
+
+def fence_for(text: str) -> str:
+    """A backtick fence longer than any backtick run inside text (minimum 3)."""
+    longest = max((len(run) for run in re.findall(r"`+", text)), default=0)
+    return "`" * max(3, longest + 1)
+
+
+def format_description(description: str | None) -> list[str]:
+    """The description verbatim inside a fence it cannot close; [] when empty."""
+    if not description or not description.strip():
+        return []
+    fence = fence_for(description)
+    return [fence, description.rstrip("\n"), fence]
+
+
+def _companion_sections(info: dict) -> list[str]:
+    """'## Chapters' and '## Description' blocks, each only when present."""
+    lines: list[str] = []
+    chapters = format_chapters(info.get("chapters"))
+    if chapters:
+        lines += ["", "## Chapters", "", *chapters]
+    description = format_description(info.get("description"))
+    if description:
+        lines += ["", "## Description", "", *description]
+    return lines
 
 
 def _selftest() -> int:
@@ -177,6 +212,53 @@ def _selftest() -> int:
         {"start": 1, "end": 2, "text": "that was the plan"},
     ])
     assert [s["text"] for s in short] == ["he said that", "that was the plan"], short
+
+    # Chapters and description: printed only when present, fenced safely.
+    assert format_chapters([
+        {"start_time": 0, "title": "Intro"},
+        {"start_time": 95.4, "title": "Sauce"},
+        {"start_time": 3725, "title": "Plating"},
+    ]) == [
+        "- 00:00 (0s) — Intro",
+        "- 01:35 (95s) — Sauce",
+        "- 1:02:05 (3725s) — Plating",
+    ]
+    assert format_chapters([]) == [] and format_chapters(None) == []
+    assert format_description(None) == [] and format_description("  \n") == []
+    assert format_description("200 g flour\n") == ["```", "200 g flour", "```"]
+    tricky = "Code:\n```\nx = 1\n```"
+    assert format_description(tricky) == ["````", tricky, "````"]
+    assert fence_for("a ````` b") == "``````"
+    assert _companion_sections({}) == []
+    assert _companion_sections({"chapters": [], "description": ""}) == []
+    assert _companion_sections({"description": "hi"}) == ["", "## Description", "", "```", "hi", "```"]
+
+    from download import _read_info  # noqa: PLC0415
+
+    with tempfile.TemporaryDirectory() as tmp:
+        info_json = Path(tmp) / "video.info.json"
+        info_json.write_text(json.dumps({
+            "title": "Pancakes",
+            "description": "2 eggs\n250 ml milk",
+            "chapters": [
+                {"start_time": 0.0, "end_time": 30.0, "title": "Batter"},
+                {"start_time": "x", "title": "bad start"},
+                {"start_time": 30.0},
+                {"start_time": True, "title": "bool start"},
+                "not a dict",
+                {"start_time": 30.0, "end_time": 60.0, "title": " Flip "},
+            ],
+        }), encoding="utf-8")
+        got = _read_info(info_json, "https://example.com/v")
+        assert got["description"] == "2 eggs\n250 ml milk", got
+        assert got["chapters"] == [
+            {"start_time": 0.0, "title": "Batter"},
+            {"start_time": 30.0, "title": "Flip"},
+        ], got["chapters"]
+
+        info_json.write_text(json.dumps({"title": "Bare", "chapters": None}), encoding="utf-8")
+        got = _read_info(info_json, "https://example.com/v")
+        assert got["description"] is None and got["chapters"] == [], got
 
     print("selftest: ok")
     return 0
@@ -323,6 +405,9 @@ def _run(args, work: Path, ephemeral: bool) -> int:
     if vid:
         print(f"- **Video ID:** {vid} (deep links: https://youtu.be/{vid}?t=<seconds>s)")
     print(f"- **Segments:** {len(segments)} (via {source_label or 'captions'})")
+
+    for line in _companion_sections(info):
+        print(line)
 
     print()
     print("## Transcript")
