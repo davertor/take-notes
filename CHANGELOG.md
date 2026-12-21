@@ -38,6 +38,13 @@ written by hand; the version and the tag come from `cz bump` — see
   the one you chose for notes. Use the environment or `~/take-notes/.env`.
 - `setup.py --json` reports `can_transcribe` and `transcription` in place of
   `has_api_key` and `whisper_backend`.
+- **Genre playbooks live under `playbooks/`.** The file that tells the agent
+  what to extract and which sections to write for a genre is now a playbook:
+  the bundled ones moved from `skills/take-notes/genres/` to
+  `skills/take-notes/playbooks/`, and your own go in `~/take-notes/playbooks/`.
+  A `~/take-notes/genres/` folder is still read after it, with a notice to move
+  its files; a playbook in both places is taken from `playbooks/`. Notes on disk,
+  `--genre`, `--genre-lang` and `genre_language` are unchanged.
 
 ## [1.9.0]
 

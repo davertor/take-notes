@@ -451,7 +451,7 @@ footer a { color: inherit; text-decoration-color: var(--rule); }
 (function () {
   'use strict';
   // The body arrives as a flat run of <h2>-delimited blocks (the genre's
-  // contract in genres/recipe.md). Progressive enhancement, all of it — with
+  // playbook in playbooks/recipe.md). Progressive enhancement, all of it — with
   // JS off the note still reads top to bottom, ingredients then method:
   //   1. group each <h2> and its siblings into a <section>
   //   2. lift the Card section (dl.facts) into the masthead ticket, and the
@@ -474,7 +474,7 @@ footer a { color: inherit; text-decoration-color: var(--rule); }
   }
 
   // 3. One cell per step: the leading timestamp (if any) becomes the stamp,
-  // everything else folds into one span, minus the dash the contract puts
+  // everything else folds into one span, minus the dash the playbook puts
   // after the step title.
   function reflowStep(li) {
     var first = li.firstElementChild;

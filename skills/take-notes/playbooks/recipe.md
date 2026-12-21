@@ -7,7 +7,7 @@ when: a dish — ingredients with quantities and a method with times
 
 # Genre — recipe
 
-The body contract for a source that is **a dish**: ingredients with quantities and a method with times. The note is a page in the user's own cookbook — kept to cook from, and found again months later by what kind of dish it is and how long it takes. It is not a study note about cooking: no takeaway, no glossary.
+The playbook for a source that is **a dish**: ingredients with quantities and a method with times. The note is a page in the user's own cookbook — kept to cook from, and found again months later by what kind of dish it is and how long it takes. It is not a study note about cooking: no takeaway, no glossary.
 
 Pass `--genre recipe` in Step 5. The template lifts the card and the ingredients out of the body on its own, numbers the steps 1 to N with a video's timestamp under each number: write each step without a number.
 

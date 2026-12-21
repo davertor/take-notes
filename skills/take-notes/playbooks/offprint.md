@@ -7,7 +7,7 @@ when: anything else — a talk, an article, a paper, a docs page, a repo, a less
 
 # Genre — offprint (a linear argument)
 
-The body contract for a source that **makes an argument**: a talk, an article, a paper, a docs page, a repo, a lesson. The reader follows it from the top, so the note is a summary, the one thing to keep, the claims that support it, and the source's own spine as an outline. This is the default genre and the catch-all in the router: when no other genre clearly fits, it is this one.
+The playbook for a source that **makes an argument**: a talk, an article, a paper, a docs page, a repo, a lesson. The reader follows it from the top, so the note is a summary, the one thing to keep, the claims that support it, and the source's own spine as an outline. This is the default genre and the catch-all in the router: when no other genre clearly fits, it is this one.
 
 Leave `--genre` off in Step 5, or pass `--genre offprint`; the offprint is what the renderer writes when told nothing.
 
