@@ -18,7 +18,7 @@ If `first_run` is true, install any `missing_binaries`, and when `can_transcribe
 uv run "${SKILL_DIR}/scripts/transcript.py" "<url-or-path>"
 ```
 
-Prints the title, channel, duration, published date, views, thumbnail, YouTube video ID, chapters and description when the source has them, and the timestamped transcript. Native captions when the source has them, otherwise the audio goes to the transcription backend (`--transcription`). Frames are never extracted: notes come from what is said, and frames are where the token cost lives.
+Prints the title, channel, duration, published date, views, thumbnail, YouTube video ID, chapters and description when the source has them, and the timestamped transcript. Native captions when the source has them, otherwise the audio goes to the transcription backend (`--transcription`). Frames are never extracted for the notes, which come from what is said; frames are where the token cost lives. The one exception is a recipe's poster, which `playbooks/recipe.md` takes from a single contact sheet of the minute after the last step.
 
 Captions come back **in the language actually spoken**, not translated — the script picks the untranslated track and reports which one under `**Caption track:**`. If that line says `machine-translated`, no original-language track was offered; say so in *Going deeper* and treat proper nouns with suspicion, because translation mangles them.
 

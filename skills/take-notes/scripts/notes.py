@@ -409,6 +409,12 @@ def _selftest() -> int:
     assert recipe.genre == "recipe" and recipe.kind == "video", (recipe.genre, recipe.kind)
     assert recipe.byline == "Chef" and recipe.detail == "9 min", (recipe.byline, recipe.detail)
     assert recipe.thumbnail == "https://i.ytimg.com/vi/abc123/hqdefault.jpg"
+    cover = "data:image/jpeg;base64,/9j/4AAQSkZJRg+/=="
+    covered = parse_note(notes_dir / "2026-08-03-dish.html", render.build_genre_document(
+        "recipe", "Dish", "<h2>Description</h2><p>A dish.</p>",
+        url="https://youtu.be/abc123", video_id="abc123", thumbnail=cover, today="2026-01-01",
+    ))
+    assert covered.thumbnail == cover, "an embedded cover reaches the gallery card intact"
 
     # Tags round-trip: the primary is the is-primary span, extras follow in
     # document order, and both templates carry the row.
