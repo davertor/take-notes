@@ -29,6 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from notes import (  # noqa: E402
     DEFAULT_TAG, NOTES_DIR, TAG_ROW, collect, configured_tags, read,
 )
+from export import sync_markdown  # noqa: E402
 from render import tags_html  # noqa: E402
 
 # Where the row goes in a note that has never had one. Both templates put
@@ -172,6 +173,7 @@ def main() -> int:
 
     path.write_text(updated, encoding="utf-8")
     print(f"{path.name}: {' · '.join(args.tag)}")
+    sync_markdown(path)
     return 0
 
 

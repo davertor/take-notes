@@ -828,6 +828,8 @@ def main() -> int:
     target.write_text(document, encoding="utf-8")
 
     print(f"{action}: {target}")
+    from export import sync_markdown  # here: export's selftest imports this module
+    sync_markdown(target)
     if not args.no_open:
         webbrowser.open(target.as_uri())
     return 0
