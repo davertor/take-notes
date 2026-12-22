@@ -14,14 +14,8 @@ written by hand; the version and the tag come from `cz bump` — see
   as small flames and a number, and oven steps the temperature beside a
   thermometer. Preparation steps carry none. Values the source skips are
   estimated and marked ✦.
-- **Recipes follow the source's method instead of a quota.** The 6–15 step
-  range is gone, and *Tips* appears only when the source gave some.
-- **Recipes written in another language than their source have rules.**
-  Ingredients and steps are translated, an ingredient with no local equivalent
-  keeps its original name, and °F is written as °C with the °F beside it.
-- **A recipe page's embedded tips and video clips are read.** `structured.py`
-  no longer prints a `HowToTip` as a numbered step, and lists the video's clips
-  so a step can link to its minute.
+
+## [1.10.0]
 
 ### Added
 
@@ -71,6 +65,14 @@ written by hand; the version and the tag come from `cz bump` — see
   A `~/take-notes/genres/` folder is still read after it, with a notice to move
   its files; a playbook in both places is taken from `playbooks/`. Notes on disk,
   `--genre`, `--genre-lang` and `genre_language` are unchanged.
+- **Recipes follow the source's method instead of a quota.** The 6–15 step
+  range is gone, and *Tips* appears only when the source gave some.
+- **Recipes written in another language than their source have rules.**
+  Ingredients and steps are translated, an ingredient with no local equivalent
+  keeps its original name, and °F is written as °C with the °F beside it.
+- **A recipe page's embedded tips and video clips are read.** `structured.py`
+  no longer prints a `HowToTip` as a numbered step, and lists the video's clips
+  so a step can link to its minute.
 
 ## [1.9.0]
 
