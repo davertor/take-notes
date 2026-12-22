@@ -673,7 +673,7 @@ def _selftest() -> int:
     assert marked in recipe and ".auto {" in recipe, "recipe notes carry the agent-fill mark and its style"
     for hook in (
         ".steps .chips", "ul.tips", "ul.gaps", "content: counter(step);",
-        ".time::before", '.heat[data-level="5"]', 'attr(data-level) "/5"', ".heat[data-level] { font-size: 0; }", "classList.contains('heat')",
+        ".time::before", '.heat[data-level="5"]', 'attr(data-level) "/5"', ".heat[data-level] { font-size: 0; }", ".steps:has(.auto)::after", "classList.contains('heat')",
     ):
         assert hook in recipe, f"the recipe template styles {hook}: playbooks/recipe.md relies on it"
     assert "content: none" not in recipe.split("@media print")[0].split(".steps")[1], "steps stay numbered when they carry a timestamp"

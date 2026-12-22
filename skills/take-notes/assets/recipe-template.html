@@ -311,7 +311,14 @@ article { max-width: var(--measure); margin-inline: auto; padding: 2.5rem 3rem 0
    under the sentence rather than wrapping wherever the sentence ends. */
 .steps .chips { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .9rem; margin-top: .3rem; }
 .steps .chips .time, .steps .chips .heat, .steps .chips .setting { margin: 0; }
-.steps .chips .auto { margin: 0 0 0 -.75rem; padding: 0; border: none; color: var(--ink-45); }
+.steps .chips .auto { margin: 0 0 0 -.75rem; padding: 0; border: none; }
+/* The key to the mark, where the marks are: shown only when a step has one. */
+.steps:has(.auto)::after {
+  content: "\2726  Estimated: not in the original recipe"; display: block; padding-top: .7rem;
+  border-top: 1px dashed var(--rule); white-space: pre-wrap;
+  font: 400 .72rem/1.5 var(--font-ui); color: var(--ink-70);
+}
+.steps:lang(es):has(.auto)::after { content: "\2726  Estimado: no está en la receta original"; }
 .steps .do > strong {
   display: block; margin: 0 0 .1rem;
   font: 600 1.08rem/1.3 var(--font-display); font-variation-settings: var(--display-axes);

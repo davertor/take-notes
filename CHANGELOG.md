@@ -13,7 +13,7 @@ written by hand; the version and the tag come from `cz bump` — see
   step carries its time beside a clock, every step on the hob a 1–5 heat level
   as small flames and a number, and oven steps the temperature beside a
   thermometer. Preparation steps carry none. Values the source skips are
-  estimated and marked ✦.
+  estimated and marked ✦, with the key to the mark under the steps.
 
 ## [1.10.0]
 

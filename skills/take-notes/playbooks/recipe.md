@@ -73,7 +73,7 @@ Extraction can leave the method short of what a cook needs at the stove, in two 
 4. **Ground every fill.** Prefer a range or a cue to false precision (*6–8 min, until golden*). What you cannot ground stays *Not stated* and goes to *Gaps* without a mark.
 5. **The source wins.** A fill occupies a blank only: if the author says 10 min, the step says 10 min, and if the author shows how they blanch, the step is theirs.
 
-Done when every cooking and waiting step has its `time` chip, every step on the hob its `heat` chip, every oven step its `setting` chip, no preparation step has any, every technique the method relies on is shown either by the source or by a marked step, the *Setup* the method depends on is on the card, and every mark has its line in *Gaps*.
+Done when every cooking and waiting step has its `time` chip, every step on the hob its `heat` chip, every oven step its `setting` chip, no preparation step has any, every chip value the source does not state has its ✦ right after it, every technique the method relies on is shown either by the source or by a marked step, the *Setup* the method depends on is on the card, and every mark has its line in *Gaps*.
 
 ## Sections
 
@@ -141,7 +141,11 @@ Mandatory, in this order:
    | 4 | medium-high |
    | 5 | high, a rolling boil |
 
-   An author's own dial (*7 of 9*) maps to the nearest level; name the dial setting in the sentence too, so the cook sees it. A time or heat the source does not give is filled and marked as *Filling the method* says, the mark right after its chip.
+   An author's own dial (*7 of 9*) maps to the nearest level; name the dial setting in the sentence too, so the cook sees it. **Every chip value you worked out yourself carries the mark**, right after its chip, as *Filling the method* says: a time, a heat level or an oven setting the source never states, a waiting time included. A cue is not a statement: a level read off *until it boils* is yours. Turning the author's own *medium-low* into level 2 is not.
+
+   ```html
+   <span class="time">10 min</span> <span class="auto" title="Time: typical for this dish">✦</span> <span class="heat" data-level="2">medium-low heat</span> <span class="auto" title="Heat: typical for this dish">✦</span>
+   ```
 
 Optional — include only when the source actually earns it, never as an empty heading:
 
