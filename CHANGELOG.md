@@ -14,6 +14,14 @@ written by hand; the version and the tag come from `cz bump` — see
   title, source, date and tags on top, for other agents to read. It costs no
   tokens. `export.py --format md` builds the copies of notes you already had.
 
+### Changed
+
+- **Recipe steps show time and heat at a glance.** Every cooking or waiting
+  step carries its time beside a clock, every step on the hob a 1–5 heat level
+  as small flames and a number, and oven steps the temperature beside a
+  thermometer. Preparation steps carry none. Values the source skips are
+  estimated and marked ✦, with the key to the mark under the steps.
+
 ### Fixed
 
 - **The Markdown export keeps a recipe's card and a note's tables.** Labels and
