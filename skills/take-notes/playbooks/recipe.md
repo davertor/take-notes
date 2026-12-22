@@ -62,7 +62,7 @@ Then take each field from the **first** place in its row that has it:
 
 Extraction can leave the method short of what a cook needs at the stove, in two ways. Fill both, and the card's *Active time*, *Total time* and *Setup*. Ingredient quantities stay exactly as the source gave them, vague ones included (*a handful of*): a guessed gram makes a different dish.
 
-- **A value missing from a step:** a heat, a step time, an oven setting, a pan size, a doneness cue.
+- **A value missing from a step:** a cooking time, a heat level, an oven setting, a pan size, a doneness cue. Every cooking step ends up with a time and every step on the hob with a heat level, so estimate the ones the source skips.
 - **A technique named but never shown.** The source says the tomatoes are *blanched and peeled*, the butter *clarified*, the eggs *tempered*, the case *blind-baked*, and moves on: the result appears on screen, the how does not. A cook who has never done it is stuck at that line. Write the technique out as a step of its own, the 2–4 actions it takes with their time and cue (*score a cross in the base, 20–30 s in boiling water, straight into iced water, the skin slips off from the cut*), and place it where the cook has to do it: before the step that uses its result, or at the start when it is prep that step assumes done. Water, ice or salt the technique itself uses go in the step's sentence, not in *Ingredients*. A technique the source does show, however briefly, is not a fill.
 
 1. **Look, in order:** the author's own page for the same recipe when the source links one (via `WebFetch`) → the source's own text elsewhere → the standard method for that exact dish, from cooking knowledge. A named technique you cannot find in the author's words is written from the standard method for that technique.
@@ -73,7 +73,7 @@ Extraction can leave the method short of what a cook needs at the stove, in two 
 4. **Ground every fill.** Prefer a range or a cue to false precision (*6–8 min, until golden*). What you cannot ground stays *Not stated* and goes to *Gaps* without a mark.
 5. **The source wins.** A fill occupies a blank only: if the author says 10 min, the step says 10 min, and if the author shows how they blanch, the step is theirs.
 
-Done when every step that uses heat names one, every timed action has a time or a doneness cue, every technique the method relies on is shown either by the source or by a marked step, the *Setup* the method depends on is on the card, and every mark has its line in *Gaps*.
+Done when every cooking and waiting step has its `time` chip, every step on the hob its `heat` chip, every oven step its `setting` chip, no preparation step has any, every chip value the source does not state has its ✦ right after it, every technique the method relies on is shown either by the source or by a marked step, the *Setup* the method depends on is on the card, and every mark has its line in *Gaps*.
 
 ## Sections
 
@@ -82,7 +82,7 @@ Mandatory, in this order:
 1. `<h2>Description</h2>` — 2–4 sentences: the dish, where it comes from, what this version does differently, and why it is worth keeping. Opens with a `<p>`: the gallery card quotes it.
 2. `<h2>Card</h2>` — the facts, as one `<dl class="facts">`, one `<dd>` per `<dt>`. Short values — the template sets them as a ticket. Three parts, in this order:
 
-   **The core — every recipe, always these five labels**, so the cards compare across the archive. When the source does not give one, write *Not stated* (*No indicado*) rather than drop the row:
+   **The core — every recipe, always these five labels**, so the cards compare across the archive. When the source does not give one, write *Not stated* (*No indicado*) rather than drop the row. *Active time*, *Total time* and *Setup* are the exception: *Filling the method* estimates and marks them:
 
    | Field | What goes in it |
    |---|---|
@@ -115,13 +115,37 @@ Mandatory, in this order:
    </dl>
    ```
 3. `<h2>Ingredients</h2>` — a `<ul class="ingredients">`, quantity in `<strong>`, then the ingredient and its state: `<li><strong>200 g</strong> flour, sifted</li>`. The state matters as much as the amount — *very ripe*, *room temperature*, *melted*. **Keep the source's units as written**: a cup of flour and a cup of sugar weigh different things, so a converted gram is a guess. When the dish has components (the dough, the filling), an `<h3>` per component, each with its own `<ul class="ingredients">`.
-4. `<h2>Steps</h2>` — an `<ol class="steps">`, one `<li>` per step, as many as the source's method has, the ones *Filling the method* adds included. Merge only trivial actions; split only a step that holds two separate times:
+4. `<h2>Steps</h2>` — an `<ol class="steps">`, one `<li>` per step, as many as the source's method has, the ones *Filling the method* adds included. Merge only trivial actions; split only a step that holds two separate times or two heats:
 
    ```html
-   <li><a href="https://youtu.be/<ID>?t=754s">12:34</a> — <strong>Brown the onion</strong> — Medium heat, stirring every minute, until the edges turn deep gold; pale onion makes a flat sauce. <span class="time">12 min</span> <span class="setting">medium heat</span></li>
+   <li><a href="https://youtu.be/<ID>?t=754s">12:34</a> — <strong>Brown the onion</strong> — Medium heat, stirring every minute, until the edges turn deep gold; pale onion makes a flat sauce. <span class="time">12 min</span> <span class="heat" data-level="3">medium heat</span></li>
    ```
 
-   The timestamp link opens the step when the source is a video (absolute `?t=<seconds>s`), or when the structured data's *Video clips* give that step a URL (link it, with the clip's time as the text); otherwise leave it out. The `<strong>` names the action; the sentence says **how, the cue that it is done, and the warning** where the source gives one — what you need with your hands full, not the theory. Close with the `<span class="time">` the step takes and the `<span class="setting">` it needs, when the source gives them.
+   The timestamp link opens the step when the source is a video (absolute `?t=<seconds>s`), or when the structured data's *Video clips* give that step a URL (link it, with the clip's time as the text); otherwise leave it out. The `<strong>` names the action; the sentence says **how, the cue that it is done, and the warning** where the source gives one — what you need with your hands full, not the theory. Close with the step's chips, which the template draws as a small icon and a number:
+
+   | Step | Chips |
+   |---|---|
+   | **Preparation** — nothing on heat: washing, chopping, mixing, shaping, plating | none; a duration the author gave stays in the sentence |
+   | **Cooking** — hob, oven, fryer, pressure cooker, microwave | `<span class="time">12 min</span>`, always |
+   | …on the hob (pan, pot, griddle) | and `<span class="heat" data-level="3">medium heat</span>`, always |
+   | …in the oven | and `<span class="setting">220 °C, fan</span>`, always |
+   | **Waiting** — resting, proofing, marinating, chilling | `<span class="time">2 h</span>`, always |
+
+   `data-level` is the heat on a scale of 1 to 5. The page draws the level and not the text, which stays for screen readers and exports, so write it as the author's own words for the heat:
+
+   | Level | Heat |
+   |---|---|
+   | 1 | low, the gentlest flame |
+   | 2 | medium-low, a simmer |
+   | 3 | medium |
+   | 4 | medium-high |
+   | 5 | high, a rolling boil |
+
+   An author's own dial (*7 of 9*) maps to the nearest level; name the dial setting in the sentence too, so the cook sees it. **Every chip value you worked out yourself carries the mark**, right after its chip, as *Filling the method* says: a time, a heat level or an oven setting the source never states, a waiting time included. A cue is not a statement: a level read off *until it boils* is yours. Turning the author's own *medium-low* into level 2 is not.
+
+   ```html
+   <span class="time">10 min</span> <span class="auto" title="Time: typical for this dish">✦</span> <span class="heat" data-level="2">medium-low heat</span> <span class="auto" title="Heat: typical for this dish">✦</span>
+   ```
 
 Optional — include only when the source actually earns it, never as an empty heading:
 
@@ -135,7 +159,7 @@ The genre's class vocabulary — the one exception to `## Rules`' "no classes":
 
 - `facts` on the card's `<dl>`, `ingredients` on each ingredient `<ul>`, `steps` on the method `<ol>`. The template lifts **the section** that holds each one, so each belongs to exactly one section — *Ingredients* may hold several `ul.ingredients`, one per component.
 - `tips` on the Tips `<ul>` and `gaps` on the Gaps `<ul>`: the template styles those sections by class, so the note's language does not matter.
-- `<span class="time">` and `<span class="setting">` inside a step, and `<span class="auto" title="…">✦</span>` for an agent fill, in a step (an added step's `<strong>` included), a card `<dd>` or *Gaps*. Nothing else: no inline `style`, no other classes.
+- `<span class="time">`, `<span class="heat" data-level="1…5">` and `<span class="setting">` inside a step, and `<span class="auto" title="…">✦</span>` for an agent fill, in a step (an added step's `<strong>` included), a card `<dd>` or *Gaps*. Nothing else: no inline `style`, no other classes.
 
 ## Language
 

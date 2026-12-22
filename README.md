@@ -146,7 +146,7 @@ A note's **genre** is the shape of its content: which sections it has and which 
 |---|---|---|
 | an argument: a talk, an article, a paper, a docs page, a repo | `offprint` | the annotated offprint: summary, the one takeaway, key points, outline, concepts |
 | several things of one kind on shared axes: tools, models, products, options | `fieldguide` | a full-bleed masthead, a matrix, a card per thing with the same facets, a recommendation |
-| a dish | `recipe` | a ticket of facts, the ingredients pinned beside the method, numbered steps with times and settings; from a video, the plated dish as the poster instead of the thumbnail |
+| a dish | `recipe` | a ticket of facts, the ingredients pinned beside the method, numbered steps with cooking time and heat level; from a video, the plated dish as the poster instead of the thumbnail |
 
 The default is `offprint`, and it stays the default whenever the call is not obvious, because a wrong genre is worse than the plain one. Override it for a run with `--genre` or in words ("write it as a recipe"). The skill says which genre it chose whenever it is not the offprint.
 
@@ -239,6 +239,8 @@ Rebuild the gallery afterwards so the chips match. You can also change one note'
 ### Export
 
 Both exporters read the rendered notes, so neither needs an agent or costs tokens.
+
+The Markdown copy needs no command: saving a note, or changing its tags, writes `~/take-notes/markdown/<same name>.md`. Point other agents at that folder. Run `--format md` to build the copies of notes you already had. Deleting a note by hand leaves its `.md` behind.
 
 ```sh
 uv run skills/take-notes/scripts/export.py --format md     # → ~/take-notes/markdown/
