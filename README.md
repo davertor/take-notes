@@ -240,6 +240,8 @@ Rebuild the gallery afterwards so the chips match. You can also change one note'
 
 Both exporters read the rendered notes, so neither needs an agent or costs tokens.
 
+The Markdown copy needs no command: saving a note, or changing its tags, writes `~/take-notes/markdown/<same name>.md`. Point other agents at that folder. Run `--format md` to build the copies of notes you already had. Deleting a note by hand leaves its `.md` behind.
+
 ```sh
 uv run skills/take-notes/scripts/export.py --format md     # → ~/take-notes/markdown/
 uv run skills/take-notes/scripts/export.py --format anki   # → ~/take-notes/take-notes.txt

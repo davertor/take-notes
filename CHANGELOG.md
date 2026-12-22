@@ -5,6 +5,21 @@ All notable changes to this project are documented here, in the
 written by hand; the version and the tag come from `cz bump` — see
 [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## [Unreleased]
+
+### Added
+
+- **Every note is also saved as Markdown.** Saving a note, or changing its tags,
+  writes `~/take-notes/markdown/` with a `.md` of the same name: plain text with
+  title, source, date and tags on top, for other agents to read. It costs no
+  tokens. `export.py --format md` builds the copies of notes you already had.
+
+### Fixed
+
+- **The Markdown export keeps a recipe's card and a note's tables.** Labels and
+  values were glued together (`CategoryMain`), and table cells lost their
+  columns. A step's time and heat now stand apart in brackets.
+
 ## [1.10.0]
 
 ### Added
