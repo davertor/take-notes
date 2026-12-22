@@ -5,7 +5,7 @@ license: MIT
 compatibility: Requires uv. Video sources also need yt-dlp and ffmpeg, plus network access; videos without captions need an optional Groq, OpenRouter or OpenAI key, or Parakeet run locally on an Apple Silicon Mac once turned on with --transcription local.
 metadata:
   author: davertor
-  version: "1.10.0"
+  version: "1.11.0"
 # Claude Code extensions below — not in the agentskills.io spec, and read at the
 # top level rather than under `metadata`, which is where Claude Code looks.
 # `allowed-tools` stays comma-separated: the spec asks for spaces but marks the
