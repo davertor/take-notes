@@ -28,7 +28,10 @@ import sys
 import tempfile
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from urllib.parse import urlparse
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from download import is_url  # noqa: E402
 
 COLS = 5
 CELL_WIDTH = 300          # 5 × 300 px stays under the width a model reads unscaled
@@ -50,11 +53,6 @@ class Plan:
     every: float
     cells: int
     cols: int = COLS
-
-
-def is_url(source: str) -> bool:
-    parsed = urlparse(source)
-    return parsed.scheme in ("http", "https") and bool(parsed.netloc)
 
 
 def window(start: float, end: float | None, length: float | None = None) -> tuple[float, float]:
