@@ -122,6 +122,7 @@ Mandatory, in this order:
    ```
 
    The timestamp link opens the step when the source is a video (absolute `?t=<seconds>s`), or when the structured data's *Video clips* give that step a URL (link it, with the clip's time as the text); otherwise leave it out. The `<strong>` names the action; the sentence says **how, the cue that it is done, and the warning** where the source gives one — what you need with your hands full, not the theory. Close with the `<span class="time">` the step takes and the `<span class="setting">` it needs, when the source gives them.
+
 Optional — include only when the source actually earns it, never as an empty heading:
 
 - `<h2>Tips</h2>` — a `<ul class="tips">` of `<li><strong>tip</strong> — why it works</li>`: the source's substitutions, doneness cues, make-ahead and storage. Up to 6 items, each one the source said; a source that says none gets no section.
