@@ -10,7 +10,7 @@ yt-dlp reads these platforms without a login, but they publish **no caption trac
 
 - **The title is generic** (`Video by <account>`). Name the note after the subject the description gives, and keep the account as the byline.
 - **The description is the post's text**, often with quantities, or a pointer to an app or link that holds the full recipe. It is a companion like any description: use it as `## Extract` says, and treat a recipe it only points to as a *Gap*, never as something to guess.
-- **No video ID comes back**, so the note has no poster and no timestamp links. Pass the URL you were given, without tracking parameters such as `?hvrq=`, and leave `--video-id` off.
+- **No video ID comes back**, so the note has no timestamp links, and no poster unless a recipe passes the cover `playbooks/recipe.md` cuts out. Pass the URL you were given, without tracking parameters such as `?hvrq=`, and leave `--video-id` off.
 - Duration, views and published date are often missing. Pass only the flags the output reports.
 
 ## Failure

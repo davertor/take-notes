@@ -171,7 +171,7 @@ Pass one `--tag` per tag chosen in Step 2, **primary first** — `--tag AI --tag
 
 The masthead flags describe the **primary** source; with several sources, add the `--source` flags `references/combining.md` § Render describes.
 
-For video sources, also pass whichever of `--video-id <id>`, `--thumbnail <url>`, `--channel-url <url>`, `--published <YYYYMMDD>`, `--views <int>`, `--duration <seconds>` the guide reported. `--video-id` is what switches the rail to a poster + index; without it, the same two-pane layout renders for articles instead, with a byline kicker and a numbered index in place of the poster and timestamps.
+For video sources, also pass whichever of `--video-id <id>`, `--thumbnail <url>`, `--channel-url <url>`, `--published <YYYYMMDD>`, `--views <int>`, `--duration <seconds>` the guide reported. `--video-id` is what switches the rail to a poster + index; without it, the same two-pane layout renders for articles instead, with a byline kicker and a numbered index in place of the poster and timestamps. `--thumbnail` also takes a local image, such as the recipe cover `cover.py` cuts out, and embeds it into the note.
 
 For videos, pass **raw** values and let the renderer localise them: `--duration 692` (seconds), `--published 20260816`, `--views 13232`. It writes `11 min · 16 ago 2026 · 13.2K visualizaciones` for `--lang es` and `11 min · Aug 16, 2026 · 13.2K views` for `--lang en`. `--span` stays a free-form string for articles, whose span is a publication date rather than a length.
 

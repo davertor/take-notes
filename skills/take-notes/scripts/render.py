@@ -12,6 +12,7 @@ stdlib-only and needs no Markdown dependency.
 from __future__ import annotations
 
 import argparse
+import base64
 import datetime
 import html
 import re
@@ -280,6 +281,31 @@ def build_video_meta(
     return " &middot; ".join(parts)
 
 
+IMAGE_TYPES = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}
+MAX_EMBED_BYTES = 1_000_000  # the gallery repeats the poster on its card, so keep it a cover, not a photo
+
+
+def resolve_thumbnail(value: str | None) -> str | None:
+    """A URL passes through; a local image becomes a data URI.
+
+    Embedding keeps the note one self-contained file: a path would break the
+    moment the note or the image moved, and the image `cover.py` cuts lives in
+    a temporary folder. Anything that is neither raises with what was wrong.
+    """
+    if not value or re.match(r"(?i)(https?|data):", value):
+        return value
+    path = Path(value).expanduser()
+    mime = IMAGE_TYPES.get(path.suffix.lower())
+    if mime is None:
+        raise ValueError(f"--thumbnail {value!r} is neither an http(s) URL nor a {'/'.join(IMAGE_TYPES)} file")
+    if not path.is_file():
+        raise ValueError(f"--thumbnail: no such file {path}")
+    data = path.read_bytes()
+    if len(data) > MAX_EMBED_BYTES:
+        raise ValueError(f"--thumbnail: {path} is {len(data) // 1000} KB; embed at most {MAX_EMBED_BYTES // 1000} KB")
+    return f"data:{mime};base64,{base64.b64encode(data).decode('ascii')}"
+
+
 def build_video_document(
     title: str,
     body: str,
@@ -468,6 +494,34 @@ def _selftest() -> int:
         url="https://youtu.be/abc123", video_id="abc123", lang="es", today="2026-01-01",
     )
     assert ">Ver<" in video_doc_es, "poster badge localises to Spanish"
+
+    # --thumbnail: a URL passes through, a local image is embedded, and
+    # anything else is refused rather than written as a broken <img>.
+    import tempfile
+    assert resolve_thumbnail(None) is None
+    assert resolve_thumbnail("https://i.ytimg.com/vi/x/hq.jpg?a=1&b=2") == "https://i.ytimg.com/vi/x/hq.jpg?a=1&b=2"
+    assert resolve_thumbnail("data:image/jpeg;base64,AAAA") == "data:image/jpeg;base64,AAAA"
+    with tempfile.TemporaryDirectory() as tmp:
+        cover = Path(tmp) / "cover.JPG"
+        cover.write_bytes(b"\xff\xd8\xff\xe0jpeg")
+        embedded = resolve_thumbnail(str(cover))
+        assert embedded == "data:image/jpeg;base64," + base64.b64encode(b"\xff\xd8\xff\xe0jpeg").decode()
+        recipe_doc = build_genre_document(
+            "recipe", "Tartar", "<h2>Description</h2><p>ok</p>",
+            url="https://youtu.be/abc123", video_id="abc123", thumbnail=embedded,
+            today="2026-01-01", layout="recipe",
+        )
+        assert f'<img src="{embedded}"' in recipe_doc, "the embedded cover is the poster"
+        assert "hqdefault" not in recipe_doc, "a cover replaces the YouTube thumbnail"
+        big = Path(tmp) / "big.png"
+        big.write_bytes(b"0" * (MAX_EMBED_BYTES + 1))
+        for bad in (str(Path(tmp) / "missing.jpg"), str(Path(tmp) / "notes.txt"), str(big), "ftp://x/y.jpg"):
+            try:
+                resolve_thumbnail(bad)
+            except ValueError:
+                pass
+            else:
+                raise AssertionError(f"--thumbnail {bad!r} should be refused")
     assert ">Ver original <" in video_doc_es, "watch link localises to Spanish"
     assert "Notas de" in video_doc_es, "footer localises to Spanish"
     assert "Watch" not in video_doc_es and "Open original" not in video_doc_es and "Noted from" not in video_doc_es, (
@@ -679,7 +733,8 @@ def main() -> int:
         "--video-id", default=None,
         help="YouTube video ID; presence switches to the two-pane video layout",
     )
-    ap.add_argument("--thumbnail", default=None, help="Thumbnail URL (default: YouTube's for --video-id)")
+    ap.add_argument("--thumbnail", default=None,
+                    help="Poster image: a URL, or a local image embedded into the note (default: YouTube's for --video-id)")
     ap.add_argument("--channel-url", default=None, help="Video only: links the byline")
     # Raw in, localised out: pass what transcript.py printed and let --lang
     # decide how it reads. Strings are still accepted and passed through.
@@ -730,6 +785,12 @@ def main() -> int:
         print(f"render: unknown genre {args.genre!r} — pick one of {names}", file=sys.stderr)
         return 1
 
+    try:
+        thumbnail = resolve_thumbnail(args.thumbnail)
+    except ValueError as err:
+        print(f"render: {err}", file=sys.stderr)
+        return 1
+
     # Localise raw video values; anything already human-readable passes through.
     # Done before the dispatch so every genre's video masthead reads the same.
     published = format_date(args.published, args.lang) or args.published
@@ -742,7 +803,7 @@ def main() -> int:
         document = build_genre_document(
             genre.name, args.title, body,
             byline=args.byline, channel_url=args.channel_url, span=span, url=args.url,
-            video_id=args.video_id, thumbnail=args.thumbnail,
+            video_id=args.video_id, thumbnail=thumbnail,
             published=published, views=views, lang=args.lang, tags=args.tag,
             sources=args.source, theme=theme, layout=genre.layout,
         )
@@ -750,7 +811,7 @@ def main() -> int:
         document = build_video_document(
             args.title, body,
             byline=args.byline, channel_url=args.channel_url, span=span, url=args.url,
-            video_id=args.video_id, thumbnail=args.thumbnail,
+            video_id=args.video_id, thumbnail=thumbnail,
             published=published, views=views, lang=args.lang, tags=args.tag,
             sources=args.source, theme=theme, genre=genre.name,
         )

@@ -26,6 +26,13 @@ written by hand; the version and the tag come from `cz bump` — see
   prints which API keys exist and where, never their values.
 - **`setup.py --set-key <backend>`** stores a key typed at a hidden prompt, and
   refuses to run without a terminal, so a key never passes through the agent.
+- **A video recipe's poster is the finished dish, not the thumbnail.** The
+  thumbnail is often a title card: words over the food, or every dish of a
+  three-recipe video. `scripts/cover.py` fetches only the minute after the
+  last step and tiles it into one contact sheet; the agent picks the plated
+  dish and `cover.py pick` cuts that frame out. One image to read, not the
+  whole video. `render.py --thumbnail` now also takes a local image and embeds
+  it, so the note stays one file and the gallery card shows the same dish.
 
 ### Changed
 
