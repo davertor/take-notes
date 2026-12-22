@@ -7,6 +7,9 @@ they answer two different questions:
     uv run export.py --format md     # one .md per note, for Obsidian / Notion
     uv run export.py --format anki   # one .txt of cards, for spaced repetition
 
+render.py and retag.py also call sync_markdown, so a note in the archive keeps
+a current Markdown copy without anyone running this: it is what an agent reads.
+
 Markdown gets the whole note. Anki gets only the parts SKILL.md writes as
 `<li><strong>term</strong> — definition</li>` — Key points and Concepts — plus
 the takeaway, because those are the only sections shaped like a question with
@@ -15,9 +18,12 @@ an answer. Everything else in a note is prose that makes a terrible flashcard.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import html
+import io
 import re
 import sys
+import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -41,6 +47,9 @@ ANKI_DECK = "take-notes"
 def _inline(fragment: str) -> str:
     """Inline HTML to Markdown: links, emphasis, code."""
     out = fragment
+    # A recipe step's time and heat are chips on the page; without a mark here
+    # they run into the sentence before them.
+    out = re.sub(r'<span class="(?:time|setting|heat)"[^>]*>(.*?)</span>', r"(\1)", out, flags=re.DOTALL)
     out = re.sub(r'<a [^>]*href="([^"]*)"[^>]*>(.*?)</a>', r"[\2](\1)", out, flags=re.DOTALL)
     out = re.sub(r"<(?:strong|b)[^>]*>(.*?)</(?:strong|b)>", r"**\1**", out, flags=re.DOTALL)
     out = re.sub(r"<(?:em|i)[^>]*>(.*?)</(?:em|i)>", r"*\1*", out, flags=re.DOTALL)
@@ -50,11 +59,39 @@ def _inline(fragment: str) -> str:
     return re.sub(r"[ \t]+", " ", html.unescape(out)).strip()
 
 
+def _definitions(chunk: str) -> str:
+    """A <dl> (a recipe's card, a guide entry's facets) as `**term:** value` items."""
+    lines: list[str] = []
+    for term, value in re.findall(r"<dt[^>]*>(.*?)</dt>\s*<dd[^>]*>(.*?)</dd>", chunk, re.DOTALL):
+        items = re.findall(r"<li[^>]*>(.*?)</li>", value, re.DOTALL)
+        if items:
+            lines.append(f"- **{_inline(term)}:**")
+            lines.extend(f"  - {_inline(item)}" for item in items)
+        else:
+            lines.append(f"- **{_inline(term)}:** {_inline(value)}")
+    return "\n".join(lines)
+
+
+def _table(chunk: str) -> str:
+    """A simple table as a Markdown one; the first row is the header."""
+    rows = [
+        [_inline(cell).replace("\n", " ").replace("|", "\\|")
+         for cell in re.findall(r"<t[hd]\b[^>]*>(.*?)</t[hd]>", row, re.DOTALL)]
+        for row in re.findall(r"<tr\b[^>]*>(.*?)</tr>", chunk, re.DOTALL)
+    ]
+    rows = [row for row in rows if row]
+    if not rows:
+        return ""
+    lines = [f"| {' | '.join(row)} |" for row in rows]
+    lines.insert(1, "|" + " --- |" * len(rows[0]))
+    return "\n".join(lines)
+
+
 def _block(fragment: str) -> str:
     """One section's inner HTML to Markdown blocks."""
     blocks: list[str] = []
     # <pre><code> first: its contents must not be touched by the inline rules.
-    for chunk in re.split(r"(<pre[^>]*>.*?</pre>|<figure[^>]*>.*?</figure>|<blockquote[^>]*>.*?</blockquote>|<[uo]l[^>]*>.*?</[uo]l>|<h3[^>]*>.*?</h3>|<p[^>]*>.*?</p>)",
+    for chunk in re.split(r"(<pre[^>]*>.*?</pre>|<figure[^>]*>.*?</figure>|<blockquote[^>]*>.*?</blockquote>|<dl[^>]*>.*?</dl>|<table[^>]*>.*?</table>|<[uo]l[^>]*>.*?</[uo]l>|<h3[^>]*>.*?</h3>|<p[^>]*>.*?</p>)",
                           fragment, flags=re.DOTALL):
         chunk = chunk.strip()
         if not chunk:
@@ -74,6 +111,10 @@ def _block(fragment: str) -> str:
             inner = re.sub(r"</?blockquote[^>]*>", "", chunk)
             text = "\n".join(_inline(p) for p in re.findall(r"<p[^>]*>(.*?)</p>", inner, re.DOTALL)) or _inline(inner)
             blocks.append("\n".join(f"> {line}" for line in text.splitlines() if line))
+        elif chunk.startswith("<dl"):
+            blocks.append(_definitions(chunk))
+        elif chunk.startswith("<table"):
+            blocks.append(_table(chunk))
         elif chunk.startswith("<ul") or chunk.startswith("<ol"):
             ordered = chunk.startswith("<ol")
             items = re.findall(r"<li[^>]*>(.*?)</li>", chunk, re.DOTALL)
@@ -85,7 +126,7 @@ def _block(fragment: str) -> str:
             blocks.append("### " + _inline(chunk))
         elif chunk.startswith("<p"):
             blocks.append(_inline(chunk))
-        else:  # a table, or anything unexpected — keep the text, lose the tags
+        else:  # anything unexpected — keep the text, lose the tags
             text = _inline(chunk)
             if text:
                 blocks.append(text)
@@ -183,16 +224,37 @@ def anki_file(rows: list[tuple[str, str, str]], deck: str = ANKI_DECK) -> str:
 
 # --- Driver -----------------------------------------------------------------
 
+def write_markdown(note_path: Path, out_dir: Path) -> Path | None:
+    """Write `<note name>.md` into `out_dir`; None when the note cannot be read."""
+    pair = read(note_path)
+    if not pair:
+        return None
+    out_dir.mkdir(parents=True, exist_ok=True)
+    target = out_dir / f"{note_path.stem}.md"
+    target.write_text(to_markdown(*pair), encoding="utf-8")
+    return target
+
+
+def sync_markdown(note_path: Path, notes_dir: Path = NOTES_DIR, md_dir: Path = DEFAULT_MD_DIR) -> None:
+    """Refresh the Markdown copy of a note that was just written to the archive.
+
+    A note filed anywhere else gets none, so a trial render never lands among
+    the real ones. A failure is reported and never fails the note itself.
+    """
+    if note_path.parent.resolve() != notes_dir.resolve():
+        return
+    try:
+        target = write_markdown(note_path, md_dir)
+    except OSError as err:
+        print(f"markdown copy failed: {err} (rebuild with export.py --format md)", file=sys.stderr)
+        return
+    if target:
+        print(f"markdown: {target}")
+
+
 def export_markdown(notes: list[Note], out_dir: Path) -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
-    written = 0
-    for note in notes:
-        pair = read(note.path)
-        if not pair:
-            continue
-        (out_dir / f"{note.path.stem}.md").write_text(to_markdown(*pair), encoding="utf-8")
-        written += 1
-    return written
+    return sum(1 for note in notes if write_markdown(note.path, out_dir))
 
 
 def export_anki(notes: list[Note], out_file: Path, deck: str = ANKI_DECK) -> int:
@@ -278,6 +340,32 @@ def _selftest() -> int:
     assert [c[0] for c in to_cards(guide, guide_doc)] == ["Stack — The one takeaway"], (
         "a guide still yields its takeaway card"
     )
+
+    # Blocks with structure keep it: a card's facts, a table, a step's chips.
+    blocks = _block(
+        '<dl class="facts"><dt>Category</dt><dd>Main</dd><dt>Yield</dt><dd>4</dd></dl>'
+        "<dl><dt>Features</dt><dd><ul><li>Fast</li><li>Small</li></ul></dd></dl>"
+        "<table><thead><tr><th>Tool</th><th>Cost</th></tr></thead>"
+        "<tbody><tr><td>Orca</td><td>free | paid</td></tr></tbody></table>"
+        '<ol class="steps"><li>Brown it. <span class="time">12 min</span> '
+        '<span class="heat" data-level="3">medium heat</span></li></ol>'
+    )
+    assert "- **Category:** Main\n- **Yield:** 4" in blocks, blocks
+    assert "- **Features:**\n  - Fast\n  - Small" in blocks, blocks
+    assert "| Tool | Cost |\n| --- | --- |\n| Orca | free \\| paid |" in blocks, blocks
+    assert "1. Brown it. (12 min) (medium heat)" in blocks, blocks
+
+    # The copy follows only notes filed in the archive, and overwrites in place.
+    with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()):
+        archive, copies = Path(tmp) / "html_reports", Path(tmp) / "markdown"
+        archive.mkdir()
+        inside, outside = archive / "2026-08-16-cache.html", Path(tmp) / "trial.html"
+        inside.write_text(doc, encoding="utf-8")
+        outside.write_text(doc, encoding="utf-8")
+        sync_markdown(outside, archive, copies)
+        assert not copies.exists(), "a note outside the archive gets no copy"
+        sync_markdown(inside, archive, copies)
+        assert (copies / "2026-08-16-cache.md").read_text(encoding="utf-8") == md
 
     cards = to_cards(note, doc)
     fronts = [c[0] for c in cards]

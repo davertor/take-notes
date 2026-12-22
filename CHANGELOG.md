@@ -7,6 +7,13 @@ written by hand; the version and the tag come from `cz bump` — see
 
 ## [Unreleased]
 
+### Added
+
+- **Every note is also saved as Markdown.** Saving a note, or changing its tags,
+  writes `~/take-notes/markdown/` with a `.md` of the same name: plain text with
+  title, source, date and tags on top, for other agents to read. It costs no
+  tokens. `export.py --format md` builds the copies of notes you already had.
+
 ### Changed
 
 - **Recipe steps show time and heat at a glance.** Every cooking or waiting
@@ -14,6 +21,12 @@ written by hand; the version and the tag come from `cz bump` — see
   as small flames and a number, and oven steps the temperature beside a
   thermometer. Preparation steps carry none. Values the source skips are
   estimated and marked ✦, with the key to the mark under the steps.
+
+### Fixed
+
+- **The Markdown export keeps a recipe's card and a note's tables.** Labels and
+  values were glued together (`CategoryMain`), and table cells lost their
+  columns. A step's time and heat now stand apart in brackets.
 
 ## [1.10.0]
 

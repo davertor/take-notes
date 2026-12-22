@@ -175,7 +175,7 @@ For video sources, also pass whichever of `--video-id <id>`, `--thumbnail <url>`
 
 For videos, pass **raw** values and let the renderer localise them: `--duration 692` (seconds), `--published 20260816`, `--views 13232`. It writes `11 min · 16 ago 2026 · 13.2K visualizaciones` for `--lang es` and `11 min · Aug 16, 2026 · 13.2K views` for `--lang en`. `--span` stays a free-form string for articles, whose span is a publication date rather than a length.
 
-It writes `~/take-notes/html_reports/YYYY-MM-DD-<slug>.html` and opens it. Re-running on the same source the same day **updates** that file rather than adding a near-duplicate; the script prints `created:` or `updated:` with the path. Report that path.
+It writes `~/take-notes/html_reports/YYYY-MM-DD-<slug>.html` and opens it. Re-running on the same source the same day **updates** that file rather than adding a near-duplicate; the script prints `created:` or `updated:` with the path. Report that path. A note in the default folder also gets a plain Markdown copy with the same name in `~/take-notes/markdown/` (the `markdown:` line): that copy, not the HTML, is what to read when you need a note's content later.
 
 To re-tag the note while the body is still in context, re-run this command with a different `--tag`. Notes written earlier are re-filed with `--retag` (Step 0), which edits the tag row in place.
 
