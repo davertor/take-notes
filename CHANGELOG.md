@@ -7,6 +7,17 @@ written by hand; the version and the tag come from `cz bump` — see
 
 ## [Unreleased]
 
+### Changed
+
+- **Recipes follow the source's method instead of a quota.** The 6–15 step
+  range is gone, and *Tips* appears only when the source gave some.
+- **Recipes written in another language than their source have rules.**
+  Ingredients and steps are translated, an ingredient with no local equivalent
+  keeps its original name, and °F is written as °C with the °F beside it.
+- **A recipe page's embedded tips and video clips are read.** `structured.py`
+  no longer prints a `HowToTip` as a numbered step, and lists the video's clips
+  so a step can link to its minute.
+
 ### Added
 
 - **Transcribe on your own Mac, for free.** A video without captions — every

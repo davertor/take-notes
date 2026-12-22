@@ -11,7 +11,7 @@ The playbook for a source that is **a dish**: ingredients with quantities and a 
 
 Pass `--genre recipe` in Step 5. The template lifts the card and the ingredients out of the body on its own, numbers the steps 1 to N with a video's timestamp under each number: write each step without a number.
 
-**What the author stated is the recipe**, copied as said. You assign two things yourself: the category, from the closed list under *Sections*, and the marked fills of *Filling the method*.
+**What the author stated is the recipe**, copied as said, changed only as *Language* says for a translation or a °F temperature. You assign two things yourself: the category, from the closed list under *Sections*, and the marked fills of *Filling the method*.
 
 ## Extract
 
@@ -23,7 +23,7 @@ A recipe needs quantities, times and yield, and Step 1's fetch states them least
    uv run "${SKILL_DIR}/scripts/structured.py" "<url>"
    ```
 
-   Exit 0 prints it: ingredients verbatim, instructions, yield, times, category, cuisine, nutrition, image. Exit 3 (the page has none) or 2 (the fetch failed, usually bot protection) is not a failure — go on with what `web.md` returned.
+   Exit 0 prints it: ingredients verbatim, instructions, tips, video clips, yield, times, category, cuisine, nutrition, image. Exit 3 (the page has none) or 2 (the fetch failed, usually bot protection) is not a failure — go on with what `web.md` returned.
 2. **A video — its description and chapters.** `transcript.py` already printed them under `## Description` and `## Chapters`. Cooking channels write the exact quantities in the description, and a short video (a reel, a short) often carries the whole recipe there. Chapters mark where each step starts.
 3. **A video — the finished dish, for the poster.** The thumbnail is a title card more often than the dish: words over the food, or every dish of a multi-dish video at once. The dish is almost always shown plated right after the last step, so look there, in one image. Once the steps are mapped to the transcript, run:
 
@@ -49,7 +49,7 @@ Then take each field from the **first** place in its row that has it:
 | *Total time* | structured *Total time* → the source's text → the sum of the times it states |
 | *Active time* | the source's own words → structured *Prep time*, only when the source says nothing else |
 | *Setup* — oven °C and mode, tin size, appliance | the text or transcript → structured *Tools* |
-| Tips — substitutions, storage, make-ahead | the author's notes around the recipe, the transcript |
+| Tips — substitutions, storage, make-ahead | the author's notes around the recipe, the transcript → structured *Tips* |
 | *Cuisine*, *Diet*, *Nutrition* | structured data, or a claim the source makes in words |
 | Gallery photos | the images `web.md` returned → structured *Image* |
 | Poster, for a video | the cell `cover.py` cut out → the thumbnail the guide reported |
@@ -115,17 +115,16 @@ Mandatory, in this order:
    </dl>
    ```
 3. `<h2>Ingredients</h2>` — a `<ul class="ingredients">`, quantity in `<strong>`, then the ingredient and its state: `<li><strong>200 g</strong> flour, sifted</li>`. The state matters as much as the amount — *very ripe*, *room temperature*, *melted*. **Keep the source's units as written**: a cup of flour and a cup of sugar weigh different things, so a converted gram is a guess. When the dish has components (the dough, the filling), an `<h3>` per component, each with its own `<ul class="ingredients">`.
-4. `<h2>Steps</h2>` — an `<ol class="steps">`, one `<li>` per step, 6–15 steps, the ones *Filling the method* adds included:
+4. `<h2>Steps</h2>` — an `<ol class="steps">`, one `<li>` per step, as many as the source's method has, the ones *Filling the method* adds included. Merge only trivial actions; split only a step that holds two separate times:
 
    ```html
    <li><a href="https://youtu.be/<ID>?t=754s">12:34</a> — <strong>Brown the onion</strong> — Medium heat, stirring every minute, until the edges turn deep gold; pale onion makes a flat sauce. <span class="time">12 min</span> <span class="setting">medium heat</span></li>
    ```
 
-   The timestamp link opens the step only when the source is a video (absolute `?t=<seconds>s`); leave it out for a page. The `<strong>` names the action; the sentence says **how, the cue that it is done, and the warning** where the source gives one — what you need with your hands full, not the theory. Close with the `<span class="time">` the step takes and the `<span class="setting">` it needs, when the source gives them.
-5. `<h2>Tips</h2>` — a `<ul class="tips">` of `<li><strong>tip</strong> — why it works</li>`: the source's substitutions, doneness cues, make-ahead and storage. 3–6 items, each one the source said.
-
+   The timestamp link opens the step when the source is a video (absolute `?t=<seconds>s`), or when the structured data's *Video clips* give that step a URL (link it, with the clip's time as the text); otherwise leave it out. The `<strong>` names the action; the sentence says **how, the cue that it is done, and the warning** where the source gives one — what you need with your hands full, not the theory. Close with the `<span class="time">` the step takes and the `<span class="setting">` it needs, when the source gives them.
 Optional — include only when the source actually earns it, never as an empty heading:
 
+- `<h2>Tips</h2>` — a `<ul class="tips">` of `<li><strong>tip</strong> — why it works</li>`: the source's substitutions, doneness cues, make-ahead and storage. Up to 6 items, each one the source said; a source that says none gets no section.
 - `<h2>Gallery</h2>` — up to 6 `<figure><img src="…" alt="…"><figcaption>…</figcaption></figure>` with the source's own photos of the stages or the finished dish (`web.md` returns them; verify each URL serves an image). For a video, skip it: the poster is in the masthead and every step already links to its minute.
 - `<h2>Gaps</h2>` — a `<ul class="gaps">` of what you would trip over cooking from the source: amounts never measured (*a glass*, *a splash*), a missing tin size, no doneness test, times that contradict each other, a step skipped on screen. One `<li>` each, saying what is missing and what it decides. Filled values are logged here as *Filling the method* says.
 
@@ -137,4 +136,10 @@ The genre's class vocabulary — the one exception to `## Rules`' "no classes":
 - `tips` on the Tips `<ul>` and `gaps` on the Gaps `<ul>`: the template styles those sections by class, so the note's language does not matter.
 - `<span class="time">` and `<span class="setting">` inside a step, and `<span class="auto" title="…">✦</span>` for an agent fill, in a step (an added step's `<strong>` included), a card `<dd>` or *Gaps*. Nothing else: no inline `style`, no other classes.
 
-Language: headings and card labels in the note's language — *Descripción, Ficha, Ingredientes, Pasos, Trucos, Galería, Errores detectados*; *Categoría, Rinde, Tiempo activo, Tiempo total, Montaje*, and *Desayuno, Entrante, Principal, Guarnición, Picoteo, Postre, Pan y masas, Salsa y conserva, Bebida*. Structure unchanged. The icon's legend reads *Rellenado por el agente: no figura en la receta original*, and each mark's `title` is in Spanish too.
+## Language
+
+When the source and the note differ in language, translate ingredient names, their state and the step text. Quantities stay as written, and so do *cup*, *oz* and *lb*; spoon measures take the note language's abbreviation (*tbsp* → *cda*). An ingredient with no exact local equivalent keeps the original in parentheses: *nata para montar (heavy cream)*.
+
+A °F temperature is written in °C with the source's figure after it, *175 °C (350 °F)*, wherever it appears: card, steps, tips. An oven setting rounds to the nearest 5 °C; a thermometer reading (meat, oil, sugar) rounds up to the next degree. This is arithmetic, not a fill: no ✦.
+
+Headings and card labels are in the note's language — *Descripción, Ficha, Ingredientes, Pasos, Trucos, Galería, Errores detectados*; *Categoría, Rinde, Tiempo activo, Tiempo total, Montaje*, and *Desayuno, Entrante, Principal, Guarnición, Picoteo, Postre, Pan y masas, Salsa y conserva, Bebida*. Structure unchanged. The icon's legend reads *Rellenado por el agente: no figura en la receta original*, and each mark's `title` is in Spanish too.

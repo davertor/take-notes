@@ -63,6 +63,8 @@ class Recipe:
     ingredients: tuple[str, ...]
     instructions: tuple[tuple[str, tuple[str, ...]], ...]  # (section name or "", steps)
     nutrition: tuple[tuple[str, str], ...]
+    tips: tuple[str, ...] = ()
+    clips: tuple[tuple[str, str, str], ...] = ()      # (m:ss, name, url or "")
 
 
 def clean(value: object) -> str:
@@ -132,6 +134,8 @@ def steps(value: object) -> list[tuple[str, list[str]]]:
     for item in as_list(value):
         if isinstance(item, str):
             sections[-1][1].extend(clean(line) for line in item.splitlines() if clean(line))
+        elif isinstance(item, dict) and has_type(item, "howtotip"):
+            continue
         elif isinstance(item, dict) and "itemListElement" in item:
             inner = [s for _, group in steps(item["itemListElement"]) for s in group]
             sections.append((clean(item.get("name", "")), inner))
@@ -145,9 +149,45 @@ def steps(value: object) -> list[tuple[str, list[str]]]:
     return [(name, group) for name, group in sections if group]
 
 
-def is_recipe(node: dict) -> bool:
+def tips(value: object) -> list[str]:
+    """Every HowToTip in recipeInstructions, at any depth: advice, not a step."""
+    if isinstance(value, list):
+        return [t for item in value for t in tips(item)]
+    if not isinstance(value, dict):
+        return []
+    if has_type(value, "howtotip"):
+        text = clean(value.get("text") or value.get("name") or "")
+        return [text] if text else []
+    return tips(value.get("itemListElement"))
+
+
+def clips(value: object) -> list[tuple[str, str, str]]:
+    """The video's `Clip` parts → (m:ss, name, url): where each step starts."""
+    out = []
+    for video in as_list(value):
+        if not isinstance(video, dict):
+            continue
+        for part in as_list(video.get("hasPart")):
+            if not isinstance(part, dict):
+                continue
+            start = str(part.get("startOffset", ""))
+            if not re.fullmatch(r"\d{1,6}(\.\d+)?", start):
+                continue
+            minutes, seconds = divmod(int(float(start)), 60)
+            url = first_url(part.get("url"))
+            if not re.fullmatch(r"https?://\S+", url):
+                url = ""
+            out.append((f"{minutes}:{seconds:02d}", clean(part.get("name", "")), url))
+    return out
+
+
+def has_type(node: dict, name: str) -> bool:
     kinds = as_list(node.get("@type"))
-    return any(isinstance(k, str) and re.split(r"[/:#]", k)[-1].lower() == "recipe" for k in kinds)
+    return any(isinstance(k, str) and re.split(r"[/:#]", k)[-1].lower() == name for k in kinds)
+
+
+def is_recipe(node: dict) -> bool:
+    return has_type(node, "recipe")
 
 
 def find_recipes(node: object) -> list[dict]:
@@ -198,7 +238,8 @@ def normalise(node: dict, canonical: str, source: str = "") -> Recipe:
         if not k.startswith("@") and number(v)
     ) if isinstance(nutrition, dict) else ()
     instructions = tuple((n, tuple(g)) for n, g in steps(node.get("recipeInstructions")))
-    return Recipe(tuple(fields), ingredients, instructions, facts)
+    return Recipe(tuple(fields), ingredients, instructions, facts,
+                  tuple(tips(node.get("recipeInstructions"))), tuple(clips(node.get("video"))))
 
 
 def render(recipe: Recipe, index: int = 1, total: int = 1) -> str:
@@ -215,6 +256,11 @@ def render(recipe: Recipe, index: int = 1, total: int = 1) -> str:
             for step in group:
                 n += 1
                 lines.append(f"{n}. {step}")
+    if recipe.tips:
+        lines += ["", "## Tips", ""] + [f"- {t}" for t in recipe.tips]
+    if recipe.clips:
+        lines += ["", "## Video clips", ""]
+        lines += ["- " + " — ".join(v for v in clip if v) for clip in recipe.clips]
     if recipe.nutrition:
         lines += ["", "## Nutrition", ""] + [f"- {k}: {v}" for k, v in recipe.nutrition]
     return "\n".join(lines)
@@ -376,6 +422,23 @@ def _selftest() -> int:
     assert code == EXIT_OK
     assert "# structured data (recipe 2 of 3)" in out and "(recipe 3 of 3)" in out, out
     assert out.count("- **Name:** One") == 1, out
+
+    # A tip is not a step, at any depth; a video's clips carry the step times.
+    extras = ('<script type="application/ld+json">{"@type": "Recipe", "name": "X",'
+              ' "recipeInstructions": [{"@type": "HowToStep", "text": "Brown."},'
+              ' {"@type": "HowToTip", "text": "Heavy pan."},'
+              ' {"@type": "HowToSection", "name": "End", "itemListElement": ['
+              ' {"@type": "HowToTip", "text": "Keeps a day."}, {"@type": "HowToStep", "text": "Serve."}]}],'
+              ' "video": {"@type": "VideoObject", "hasPart": ['
+              ' {"@type": "Clip", "name": "Brown", "startOffset": 75, "url": "https://ex.com/v?t=75"},'
+              ' {"@type": "Clip", "name": "Serve", "startOffset": "120", "url": "javascript:x"},'
+              ' {"@type": "Clip", "name": "Broken", "startOffset": "soon"}]}}</script>')
+    code, out, _ = run(extras, "", fetched=False)
+    assert code == EXIT_OK
+    assert "1. Brown." in out and "2. Serve." in out and "3." not in out, out
+    assert "## Tips\n\n- Heavy pan.\n- Keeps a day." in out, out
+    assert "## Video clips\n\n- 1:15 — Brown — https://ex.com/v?t=75\n- 2:00 — Serve" in out, out
+    assert "javascript" not in out and "Broken" not in out, out
 
     # No Recipe: exit 3, one line on stderr. A challenge page: exit 2.
     code, out, err = run('<script type="application/ld+json">{"@type": "Article"}</script>',
