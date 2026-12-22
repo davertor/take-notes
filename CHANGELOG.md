@@ -5,6 +5,15 @@ All notable changes to this project are documented here, in the
 written by hand; the version and the tag come from `cz bump` — see
 [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## [Unreleased]
+
+### Fixed
+
+- **A note's thumbnail no longer expires.** It is downloaded and stored inside
+  the note. Instagram's links stop working within days, which left a saved
+  recipe without its cover. If the download fails, the note links to the image
+  as before and says so.
+
 ## [1.11.0]
 
 ### Added

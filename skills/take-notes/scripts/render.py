@@ -15,10 +15,13 @@ import argparse
 import base64
 import datetime
 import html
+import http.client
 import re
 import sys
 import unicodedata
+import urllib.request
 import webbrowser
+from collections.abc import Callable
 from pathlib import Path
 
 
@@ -285,15 +288,56 @@ IMAGE_TYPES = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png",
 MAX_EMBED_BYTES = 1_000_000  # the gallery repeats the poster on its card, so keep it a cover, not a photo
 
 
-def resolve_thumbnail(value: str | None) -> str | None:
-    """A URL passes through; a local image becomes a data URI.
+FETCH_TIMEOUT_S = 15
+IMAGE_MAGIC = {b"\xff\xd8\xff": "image/jpeg", b"\x89PNG\r\n\x1a\n": "image/png"}
+
+
+def fetch_image(url: str) -> bytes:
+    """The first bytes of a remote image, one past the cap so a big one shows."""
+    request = urllib.request.Request(url, headers={"User-Agent": "take-notes"})
+    with urllib.request.urlopen(request, timeout=FETCH_TIMEOUT_S) as response:
+        return response.read(MAX_EMBED_BYTES + 1)
+
+
+def image_mime(data: bytes) -> str | None:
+    """Read off the bytes: a CDN's URL and headers do not always say what it sent."""
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "image/webp"
+    return next((mime for magic, mime in IMAGE_MAGIC.items() if data.startswith(magic)), None)
+
+
+def data_uri(mime: str, data: bytes) -> str:
+    return f"data:{mime};base64,{base64.b64encode(data).decode('ascii')}"
+
+
+def embed_remote(url: str, fetch: Callable[[str], bytes]) -> str:
+    """The image behind `url` as a data URI, or `url` itself with a warning:
+    a cover that may expire beats a note that is not written."""
+    try:
+        data = fetch(url)
+    except (OSError, ValueError, http.client.HTTPException) as err:
+        problem = f"could not be downloaded ({err})"
+    else:
+        mime = image_mime(data)
+        if mime and len(data) <= MAX_EMBED_BYTES:
+            return data_uri(mime, data)
+        problem = f"is over {MAX_EMBED_BYTES // 1000} KB" if mime else "is not a JPEG, PNG or WebP"
+    print(f"render: the thumbnail {problem}; the note links to it, and the link may expire", file=sys.stderr)
+    return url
+
+
+def resolve_thumbnail(value: str | None, fetch: Callable[[str], bytes] = fetch_image) -> str | None:
+    """A URL or a local image becomes a data URI.
 
     Embedding keeps the note one self-contained file: a path would break the
-    moment the note or the image moved, and the image `cover.py` cuts lives in
-    a temporary folder. Anything that is neither raises with what was wrong.
+    moment the note or the image moved, the image `cover.py` cuts lives in a
+    temporary folder, and Instagram's thumbnail links expire within days. A
+    local value that is no image raises with what was wrong.
     """
-    if not value or re.match(r"(?i)(https?|data):", value):
+    if not value or re.match(r"(?i)data:", value):
         return value
+    if re.match(r"(?i)https?:", value):
+        return embed_remote(value, fetch)
     path = Path(value).expanduser()
     mime = IMAGE_TYPES.get(path.suffix.lower())
     if mime is None:
@@ -303,7 +347,7 @@ def resolve_thumbnail(value: str | None) -> str | None:
     data = path.read_bytes()
     if len(data) > MAX_EMBED_BYTES:
         raise ValueError(f"--thumbnail: {path} is {len(data) // 1000} KB; embed at most {MAX_EMBED_BYTES // 1000} KB")
-    return f"data:{mime};base64,{base64.b64encode(data).decode('ascii')}"
+    return data_uri(mime, data)
 
 
 def build_video_document(
@@ -495,11 +539,22 @@ def _selftest() -> int:
     )
     assert ">Ver<" in video_doc_es, "poster badge localises to Spanish"
 
-    # --thumbnail: a URL passes through, a local image is embedded, and
-    # anything else is refused rather than written as a broken <img>.
+    # --thumbnail: a URL and a local image are embedded, and anything else is
+    # refused rather than written as a broken <img>.
     import tempfile
     assert resolve_thumbnail(None) is None
-    assert resolve_thumbnail("https://i.ytimg.com/vi/x/hq.jpg?a=1&b=2") == "https://i.ytimg.com/vi/x/hq.jpg?a=1&b=2"
+    remote = "https://cdn.test/t.jpg?a=1&b=2"
+    for payload, mime in (
+        (b"\xff\xd8\xffjpeg", "image/jpeg"), (b"\x89PNG\r\n\x1a\nx", "image/png"),
+        (b"RIFF0000WEBPx", "image/webp"),
+    ):
+        assert resolve_thumbnail(remote, lambda _: payload) == data_uri(mime, payload), mime
+
+    def unreachable(_: str) -> bytes:
+        raise OSError("gone")
+
+    for fetch in (unreachable, lambda _: b"<html>expired</html>", lambda _: b"\xff\xd8\xff" + b"0" * MAX_EMBED_BYTES):
+        assert resolve_thumbnail(remote, fetch) == remote, "a thumbnail that cannot be embedded stays a link"
     assert resolve_thumbnail("data:image/jpeg;base64,AAAA") == "data:image/jpeg;base64,AAAA"
     with tempfile.TemporaryDirectory() as tmp:
         cover = Path(tmp) / "cover.JPG"
