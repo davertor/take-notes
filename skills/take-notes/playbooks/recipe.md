@@ -82,7 +82,7 @@ Mandatory, in this order:
 1. `<h2>Description</h2>` — 2–4 sentences: the dish, where it comes from, what this version does differently, and why it is worth keeping. Opens with a `<p>`: the gallery card quotes it.
 2. `<h2>Card</h2>` — the facts, as one `<dl class="facts">`, one `<dd>` per `<dt>`. Short values — the template sets them as a ticket. Three parts, in this order:
 
-   **The core — every recipe, always these five labels**, so the cards compare across the archive. When the source does not give one, write *Not stated* (*No indicado*) rather than drop the row:
+   **The core — every recipe, always these five labels**, so the cards compare across the archive. When the source does not give one, write *Not stated* (*No indicado*) rather than drop the row. *Active time*, *Total time* and *Setup* are the exception: *Filling the method* estimates and marks them:
 
    | Field | What goes in it |
    |---|---|
