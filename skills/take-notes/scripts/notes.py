@@ -75,6 +75,9 @@ class Note:
     # the rest, and without them a note that combined a talk and its deck
     # exports as though the deck had never been read.
     sources: tuple[tuple[str, str], ...] = ()
+    # The values on a recipe's card (category, times, setup…), so the shelf can
+    # be searched by them. By position, not label: labels follow the language.
+    card: tuple[str, ...] = ()
 
 
 def read_config(path: Path | None = None) -> dict:
@@ -269,6 +272,14 @@ def parse_sources(doc: str) -> tuple[tuple[str, str], ...]:
     )
 
 
+def parse_card(doc: str) -> tuple[str, ...]:
+    """The values of the note's `dl.facts`, without the agent-fill marks."""
+    facts = find(r'<dl class="facts">(.*?)</dl>', body_html(doc))
+    facts = re.sub(r'<span class="auto"[^>]*>.*?</span>', "", facts, flags=re.DOTALL)
+    values = (text_of(v) for v in re.findall(r"<dd[^>]*>(.*?)</dd>", facts, re.DOTALL))
+    return tuple(v for v in values if v)
+
+
 def parse_note(path: Path, doc: str) -> Note:
     """Pull the masthead back out of a rendered note."""
     poster = attr(r'<a class="poster" href="([^"]*)"', doc)
@@ -299,6 +310,7 @@ def parse_note(path: Path, doc: str) -> Note:
         # user's genre name is a slug, so digits and hyphens are allowed.
         genre=attr(r'<html[^>]*\sdata-genre="([a-z0-9-]+)"', doc) or "offprint",
         sources=parse_sources(doc),
+        card=parse_card(doc),
     )
 
 
@@ -409,6 +421,13 @@ def _selftest() -> int:
     assert recipe.genre == "recipe" and recipe.kind == "video", (recipe.genre, recipe.kind)
     assert recipe.byline == "Chef" and recipe.detail == "9 min", (recipe.byline, recipe.detail)
     assert recipe.thumbnail == "https://i.ytimg.com/vi/abc123/hqdefault.jpg"
+    carded = parse_note(notes_dir / "2026-08-03-dish.html", render.build_genre_document(
+        "recipe", "Dish", '<h2>Card</h2><dl class="facts"><dt>Category</dt><dd>Main</dd>'
+        '<dt>Total time</dt><dd>45 min <span class="auto" title="typical">✦</span></dd></dl>',
+        url="https://youtu.be/abc123", video_id="abc123", today="2026-01-01",
+    ))
+    assert carded.card == ("Main", "45 min"), carded.card
+    assert recipe.card == (), "no card, nothing to search by"
     cover = "data:image/jpeg;base64,/9j/4AAQSkZJRg+/=="
     covered = parse_note(notes_dir / "2026-08-03-dish.html", render.build_genre_document(
         "recipe", "Dish", "<h2>Description</h2><p>A dish.</p>",

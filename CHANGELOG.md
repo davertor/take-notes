@@ -20,6 +20,9 @@ written by hand; the version and the tag come from `cz bump` — see
 
 ### Added
 
+- **The gallery finds a recipe by its card.** Searching *main*, *dessert* or
+  *45 min* matches the category, times and setup on the card, not only the
+  title and author. Notes already written are covered on the next rebuild.
 - **Transcribe on your own Mac, for free.** A video without captions — every
   Instagram reel is one — used to need a Groq or OpenAI key. The `local`
   backend runs Parakeet Ultra through parakeet-mlx on Apple Silicon instead:
