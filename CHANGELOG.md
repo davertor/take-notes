@@ -5,6 +5,65 @@ All notable changes to this project are documented here, in the
 written by hand; the version and the tag come from `cz bump` — see
 [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## [1.10.0]
+
+### Added
+
+- **The gallery finds a recipe by its card.** Searching *main*, *dessert* or
+  *45 min* matches the category, times and setup on the card, not only the
+  title and author. Notes already written are covered on the next rebuild.
+- **Transcribe on your own Mac, for free.** A video without captions — every
+  Instagram reel is one — used to need a Groq or OpenAI key. The `local`
+  backend runs Parakeet Ultra through parakeet-mlx on Apple Silicon instead:
+  no key, nothing leaves the machine, and a 15-second reel takes about a
+  second once the 1.25 GB model is downloaded on first use. parakeet-mlx is
+  pinned and fetched by `uvx`, so there is nothing to install. It is never
+  chosen on its own; turn it on with `/take-notes --transcription local`.
+- **OpenRouter as a transcription backend.** One `OPENROUTER_API_KEY` reaches
+  every speech-to-text model OpenRouter lists; the default is
+  `moondream/parakeet-ultra`, and `--transcription openrouter <model>` picks
+  another. Audio goes up in slices of at most 8 MB, because OpenRouter's
+  providers time out after 60 seconds per request.
+- **`/take-notes --transcription`** shows and sets the backend, the model and
+  an optional spoken-language hint, through `scripts/transcription.py`. It
+  prints which API keys exist and where, never their values.
+- **`setup.py --set-key <backend>`** stores a key typed at a hidden prompt, and
+  refuses to run without a terminal, so a key never passes through the agent.
+- **A video recipe's poster is the finished dish, not the thumbnail.** The
+  thumbnail is often a title card: words over the food, or every dish of a
+  three-recipe video. `scripts/cover.py` fetches only the minute after the
+  last step and tiles it into one contact sheet; the agent picks the plated
+  dish and `cover.py pick` cuts that frame out. One image to read, not the
+  whole video. `render.py --thumbnail` now also takes a local image and embeds
+  it, so the note stays one file and the gallery card shows the same dish.
+
+### Changed
+
+- **Every setting lives under `~/take-notes/`.** API keys moved from
+  `~/.config/watch/.env` to `~/take-notes/.env`; the old file is still read,
+  so a key saved there keeps working, but nothing writes to it any more.
+  Everything else is in `config.json`, beside the theme and the tags.
+- **A `.env` in the current directory is no longer read.** The agent runs in
+  whatever project you have open, and that project's `OPENAI_API_KEY` is not
+  the one you chose for notes. Use the environment or `~/take-notes/.env`.
+- `setup.py --json` reports `can_transcribe` and `transcription` in place of
+  `has_api_key` and `whisper_backend`.
+- **Genre playbooks live under `playbooks/`.** The file that tells the agent
+  what to extract and which sections to write for a genre is now a playbook:
+  the bundled ones moved from `skills/take-notes/genres/` to
+  `skills/take-notes/playbooks/`, and your own go in `~/take-notes/playbooks/`.
+  A `~/take-notes/genres/` folder is still read after it, with a notice to move
+  its files; a playbook in both places is taken from `playbooks/`. Notes on disk,
+  `--genre`, `--genre-lang` and `genre_language` are unchanged.
+- **Recipes follow the source's method instead of a quota.** The 6–15 step
+  range is gone, and *Tips* appears only when the source gave some.
+- **Recipes written in another language than their source have rules.**
+  Ingredients and steps are translated, an ingredient with no local equivalent
+  keeps its original name, and °F is written as °C with the °F beside it.
+- **A recipe page's embedded tips and video clips are read.** `structured.py`
+  no longer prints a `HowToTip` as a numbered step, and lists the video's clips
+  so a step can link to its minute.
+
 ## [1.9.0]
 
 ### Added
@@ -31,6 +90,11 @@ written by hand; the version and the tag come from `cz bump` — see
   label | value list, and on wide screens values wrap instead of overflowing.
 - **Steps are numbered 1 to N again in video recipes.** The video timestamp
   used to replace the number; it now sits under it as a small link.
+- **Recipes explain a technique the source names but never shows.** When the
+  author says the tomatoes are *blanched and peeled* and moves on, the note
+  used to copy that line, leaving a cook who has never blanched stuck there.
+  The agent now writes the technique out as a step of its own where the cook
+  has to do it, its name marked with the ✦ badge and logged in *Gaps*.
 
 ### Changed
 

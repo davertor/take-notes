@@ -7,7 +7,7 @@
 ## Checks
 
 - [ ] Base branch is `dev` — or `main` only for a hotfix or the `dev` → `main` release PR (see AGENTS.md)
-- [ ] `for s in render notes gallery export transcript tags languages retag slides themes genres structured; do uv run skills/take-notes/scripts/$s.py --selftest; done` passes
+- [ ] `for s in render notes gallery export transcript transcription whisper setup tags languages retag slides themes genres structured cover; do uv run skills/take-notes/scripts/$s.py --selftest; done` passes
 - [ ] No new third-party dependency (see CONTRIBUTING.md)
 - [ ] English throughout — code, comments, commit messages
 

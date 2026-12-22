@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SKILL = ROOT / "skills/take-notes/SKILL.md"
 CHANGELOG = ROOT / "CHANGELOG.md"
 REFERENCES = ROOT / "skills/take-notes/references"
-GENRES = ROOT / "skills/take-notes/genres"
+PLAYBOOKS = ROOT / "skills/take-notes/playbooks"
 CODEX_AGENT = ROOT / "skills/take-notes/agents/openai.yaml"
 
 # Rules the output rests on, each dropped without a single assert firing.
@@ -34,7 +34,7 @@ REQUIRED_PHRASES = {
 }
 
 # What a copied-in section contract looks like. The writing standard lives in
-# SKILL.md and the contracts under genres/; the guides under references/ are
+# SKILL.md and the playbooks under playbooks/; the guides under references/ are
 # acquisition only.
 WRITING_STANDARD_MARKERS = ("Executive summary", "The one takeaway", "Didactic means")
 
@@ -94,7 +94,7 @@ def main() -> int:
         if phrase not in skill:
             errors.append(f"SKILL.md lost the rule {phrase!r} — {why}")
 
-    # 6. The genre router is generated from the contracts (genres.py --list), so
+    # 6. The genre router is generated from the playbooks (genres.py --list), so
     #    a row written back into SKILL.md by hand would be a second copy that
     #    drifts from the front-matter the script reads.
     if "genres.py\" --list" not in skill:
@@ -103,20 +103,20 @@ def main() -> int:
     if stale:
         errors.append(
             f"SKILL.md carries a hand-written router row for {', '.join(stale)} — the table comes "
-            "from genres/*.md front-matter; edit the `when:` there instead"
+            "from playbooks/*.md front-matter; edit the `when:` there instead"
         )
 
     # 7. Every bundled genre says what to extract before what to write: Step 3
-    #    sends the agent to `## Extract` before Step 4, and a contract without
+    #    sends the agent to `## Extract` before Step 4, and a playbook without
     #    one silently falls back to Step 1's generic fetch.
     if "`## Extract`" not in skill:
-        errors.append("SKILL.md Step 3 no longer sends the agent to a contract's `## Extract`")
-    for contract in sorted(GENRES.glob("*.md")):
-        text = contract.read_text(encoding="utf-8")
+        errors.append("SKILL.md Step 3 no longer sends the agent to a playbook's `## Extract`")
+    for playbook in sorted(PLAYBOOKS.glob("*.md")):
+        text = playbook.read_text(encoding="utf-8")
         if "\n## Extract\n" not in text:
-            errors.append(f"genres/{contract.name} has no `## Extract` section")
+            errors.append(f"playbooks/{playbook.name} has no `## Extract` section")
         elif text.index("\n## Extract\n") > text.index("\n## Sections\n"):
-            errors.append(f"genres/{contract.name} puts `## Extract` after `## Sections` — extraction comes first")
+            errors.append(f"playbooks/{playbook.name} puts `## Extract` after `## Sections` — extraction comes first")
 
     # 8. The version that ships is a version someone can read the notes for.
     version = re.search(r'^\s*version:\s*"([^"]+)"', skill, re.M)

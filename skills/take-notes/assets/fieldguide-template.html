@@ -231,7 +231,7 @@ article { padding: clamp(2rem, 5vw, 5rem) clamp(1.5rem, 5vw, 5rem) 0; counter-re
   font-variation-settings: var(--display-axes);
   letter-spacing: var(--display-tracking); text-wrap: balance;
 }
-/* Sections number themselves — the contract never asks the agent to. */
+/* Sections number themselves — the playbook never asks the agent to. */
 #body > section > h2::before {
   content: counter(sec, decimal-leading-zero);
   display: block; margin: 0 0 .7rem;
@@ -312,7 +312,7 @@ td .badge { font-size: .58rem; }
 .entry .tagline { margin: .6rem 0 .85rem; color: var(--ink-70); font-size: .9rem; }
 .entry > .body { padding: 1.35rem; }
 /* Facets: each dt sits over its dd, one column per pair. Column flow means the
-   contract needs no wrapper — one dd per dt is all it asks. */
+   playbook needs no wrapper — one dd per dt is all it asks. */
 .entry dl {
   display: grid; grid-auto-flow: column; grid-template-rows: auto 1fr;
   grid-auto-columns: minmax(0, 1fr); gap: 0 1.4rem; margin: 0;
@@ -447,7 +447,7 @@ footer a { color: inherit; text-decoration-color: color-mix(in srgb, var(--on-ba
 (function () {
   'use strict';
   // The body arrives as a flat run of <h2>-delimited blocks (the genre's
-  // contract in genres/fieldguide.md). Progressive enhancement, all of it —
+  // playbook in playbooks/fieldguide.md). Progressive enhancement, all of it —
   // with JS off the note still reads top to bottom:
   //   1. group each <h2> and its siblings into a <section>
   //   2. split each .entry into a head and a body so CSS can grid them

@@ -10,7 +10,7 @@ Acquisition only. Return the fields listed in SKILL.md Step 1 and go back there 
 uv run "${SKILL_DIR}/scripts/setup.py" --json
 ```
 
-If `first_run` is true, install any `missing_binaries` and encourage a Whisper API key written to `~/.config/watch/.env`. A missing key is worth fixing, not a blocker — videos with native captions work without one.
+If `first_run` is true, install any `missing_binaries`, and when `can_transcribe` is false encourage a way to transcribe — `--transcription local` on an Apple Silicon Mac, or an API key the user stores with `setup.py --set-key` (`references/settings.md` § `--transcription`). It is worth fixing, not a blocker — videos with native captions work without one.
 
 ## Get the transcript
 
@@ -18,11 +18,11 @@ If `first_run` is true, install any `missing_binaries` and encourage a Whisper A
 uv run "${SKILL_DIR}/scripts/transcript.py" "<url-or-path>"
 ```
 
-Prints the title, channel, duration, published date, views, thumbnail, YouTube video ID, chapters and description when the source has them, and the timestamped transcript. Native captions when the source has them, Whisper on audio-only when it doesn't. Frames are never extracted: notes come from what is said, and frames are where the token cost lives.
+Prints the title, channel, duration, published date, views, thumbnail, YouTube video ID, chapters and description when the source has them, and the timestamped transcript. Native captions when the source has them, otherwise the audio goes to the transcription backend (`--transcription`). Frames are never extracted for the notes, which come from what is said; frames are where the token cost lives. The one exception is a recipe's poster, which `playbooks/recipe.md` takes from a single contact sheet of the minute after the last step.
 
 Captions come back **in the language actually spoken**, not translated — the script picks the untranslated track and reports which one under `**Caption track:**`. If that line says `machine-translated`, no original-language track was offered; say so in *Going deeper* and treat proper nouns with suspicion, because translation mangles them.
 
-The temporary working directory is deleted on exit. Useful flags: `--no-whisper` to skip the fallback, `--whisper groq|openai` to force a backend, `--keep` or `--out-dir` to retain the working files.
+The temporary working directory is deleted on exit. Useful flags: `--no-whisper` to skip the fallback, `--whisper local|groq|openrouter|openai` to force a backend, `--keep` or `--out-dir` to retain the working files.
 
 ## Map the output to the Step 1 fields
 
@@ -43,10 +43,10 @@ Pass the **raw** value — the bare number before the parenthesis — for durati
 | description | the `## Description` fenced block, verbatim; absent when the video has none |
 | body | everything in the `## Transcript` fenced block |
 
-The description and chapters are **companions to the transcript, never the body**: they hold details the speech skips, such as exact figures or links, and the genre's contract says when to draw on them. Without a transcript, *Failure* below applies.
+The description and chapters are **companions to the transcript, never the body**: they hold details the speech skips, such as exact figures or links, and the genre's playbook says when to draw on them. Without a transcript, *Failure* below applies.
 
 The video ID is what makes the timestamped outline clickable, and what switches Step 5's renderer to the two-pane video layout — carry it back.
 
 ## Failure
 
-**Exit code 1 means no transcript** — captions missing and Whisper unavailable or failed. Report that and stop. Do not write notes from the title and description. `/yt-watch` with frames is the fallback the user can choose.
+**Exit code 1 means no transcript** — captions missing and transcription unavailable or failed. Report that and stop. Do not write notes from the title and description. `/yt-watch` with frames is the fallback the user can choose.

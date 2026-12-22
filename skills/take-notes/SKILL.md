@@ -2,7 +2,7 @@
 name: take-notes
 description: Turn a YouTube video, a web article, or several sources at once into one set of didactic study notes, written as a self-contained HTML page under ~/take-notes/html_reports and opened in the browser.
 license: MIT
-compatibility: Requires uv. Video sources also need yt-dlp and ffmpeg, plus network access; an optional Groq or OpenAI key enables Whisper for videos without captions.
+compatibility: Requires uv. Video sources also need yt-dlp and ffmpeg, plus network access; videos without captions need an optional Groq, OpenRouter or OpenAI key, or Parakeet run locally on an Apple Silicon Mac once turned on with --transcription local.
 metadata:
   author: davertor
   version: "1.9.0"
@@ -11,7 +11,7 @@ metadata:
 # `allowed-tools` stays comma-separated: the spec asks for spaces but marks the
 # field experimental ("support may vary"), and commas are what Claude Code
 # parses today. Do not "correct" either without testing in Claude Code first.
-argument-hint: "<url> [more-urls…] [focus] [--lang en|es] [--genre <name>] | --tags | --add-tag X | --remove-tag X | --retag | --theme [name] | --genre-lang <genre> <en|es>"
+argument-hint: "<url> [more-urls…] [focus] [--lang en|es] [--genre <name>] | --tags | --add-tag X | --remove-tag X | --retag | --theme [name] | --genre-lang <genre> <en|es> | --transcription [backend] [model]"
 allowed-tools: Bash, Read, WebFetch, AskUserQuestion
 disable-model-invocation: true
 ---
@@ -36,7 +36,7 @@ fi
 
 ## Step 0 — settings management short-circuits everything else
 
-`--tags`, `--add-tag`, `--remove-tag`, `--theme`, `--genre-lang` and `--retag` manage the tag vocabulary, the colour palette, a genre's language or the notes already on disk instead of writing a note. If the invocation is one of them — as a flag or in words ("ponlo en petrol", "re-file my notes") — Read `references/settings.md`, do what it says, and **stop**: no source, no note, nothing else in this file applies.
+`--tags`, `--add-tag`, `--remove-tag`, `--theme`, `--genre-lang`, `--transcription` and `--retag` manage the tag vocabulary, the colour palette, a genre's language, how videos without captions are transcribed or the notes already on disk instead of writing a note. If the invocation is one of them — as a flag or in words ("ponlo en petrol", "re-file my notes") — Read `references/settings.md`, do what it says, and **stop**: no source, no note, nothing else in this file applies.
 
 ## Step 1 — route to the right acquisition guide
 
@@ -129,23 +129,23 @@ A note's **genre** is the shape of its content — which sections it has and whi
 uv run "${SKILL_DIR}/scripts/genres.py" --list --lang <en|es>
 ```
 
-It is a table of every installed genre — the bundled `recipe`, `fieldguide` and `offprint`, plus any the user added under `~/take-notes/genres/` — with a one-line "the source is…" per row and the path of its contract. Read it **top to bottom, first row that fits**; the offprint is the last row and the catch-all. A genre listed as *on request only* is never picked here — it is used when asked for by name.
+It is a table of every installed genre — the bundled `recipe`, `fieldguide` and `offprint`, plus any the user added under `~/take-notes/playbooks/` — with a one-line "the source is…" per row and the path of its playbook. Read it **top to bottom, first row that fits**; the offprint is the last row and the catch-all. A genre listed as *on request only* is never picked here — it is used when asked for by name. If it warns that `~/take-notes/genres/` is an old location, pass that on to the user in one line: the playbooks there still work.
 
 Resolution order, stop at the first that applies: `--genre <name>` in the invocation, or a request in words ("write it as a recipe", "hazla como guía") → the table → `offprint`. **When in doubt, `offprint`**: a wrong genre is worse than the default, the same rule as for tags. With several sources the genre comes from the set as a whole, not from the first URL.
 
-Now Read the contract at the path the table gives. It holds two things: `## Extract`, the facts this genre needs and where they live, and the sections for Step 4 — `## Rules` still applies in full. Say which genre you chose in the same short line as the language and the tag, only when it is not the offprint:
+Now Read the playbook at the path the table gives. It holds two things: `## Extract`, the facts this genre needs and where they live, and the sections for Step 4 — `## Rules` still applies in full. Say which genre you chose in the same short line as the language and the tag, only when it is not the offprint:
 
 > Writing in Spanish per your config, filed under **Cooking**, as a **recipe**.
 
 ### Complete the extraction
 
-Step 1 fetched every source the same way, whatever it turns out to be. A genre's own facts often live somewhere else — a recipe's quantities in the video description or in the page's structured data — so before writing, work through the contract's `## Extract`: run the extra fetches it names, and take each field from the first place it lists that has it. A field still missing afterwards is **never estimated** unless the contract allows a marked fill; it goes where the contract says gaps go. A contract without `## Extract` (a user genre written before it existed) needs nothing extra: write from what Step 1 returned.
+Step 1 fetched every source the same way, whatever it turns out to be. A genre's own facts often live somewhere else — a recipe's quantities in the video description or in the page's structured data — so before writing, work through the playbook's `## Extract`: run the extra fetches it names, and take each field from the first place it lists that has it. A field still missing afterwards is **never estimated** unless the playbook allows a marked fill; it goes where the playbook says gaps go. A playbook without `## Extract` (a user genre written before it existed) needs nothing extra: write from what Step 1 returned.
 
 With several sources, `references/combining.md` § Read applies before you write.
 
 ## Step 4 — write the notes as HTML
 
-Use the sections of the contract you read in Step 3, in its order. Whatever the genre, the body **opens with a section whose first element is a `<p>`**: the gallery card quotes that paragraph. The title and metadata line are **not** in the body — they come from the renderer flags.
+Use the sections of the playbook you read in Step 3, in its order. Whatever the genre, the body **opens with a section whose first element is a `<p>`**: the gallery card quotes that paragraph. The title and metadata line are **not** in the body — they come from the renderer flags.
 
 Write **body HTML only** — no `<html>`, `<head>`, `<body>`, no `<h1>`, and no metadata line: the renderer supplies the document shell and the masthead from the fields you collected in Step 1.
 
@@ -171,7 +171,7 @@ Pass one `--tag` per tag chosen in Step 2, **primary first** — `--tag AI --tag
 
 The masthead flags describe the **primary** source; with several sources, add the `--source` flags `references/combining.md` § Render describes.
 
-For video sources, also pass whichever of `--video-id <id>`, `--thumbnail <url>`, `--channel-url <url>`, `--published <YYYYMMDD>`, `--views <int>`, `--duration <seconds>` the guide reported. `--video-id` is what switches the rail to a poster + index; without it, the same two-pane layout renders for articles instead, with a byline kicker and a numbered index in place of the poster and timestamps.
+For video sources, also pass whichever of `--video-id <id>`, `--thumbnail <url>`, `--channel-url <url>`, `--published <YYYYMMDD>`, `--views <int>`, `--duration <seconds>` the guide reported. `--video-id` is what switches the rail to a poster + index; without it, the same two-pane layout renders for articles instead, with a byline kicker and a numbered index in place of the poster and timestamps. `--thumbnail` also takes a local image, such as the recipe cover `cover.py` cuts out, and embeds it into the note.
 
 For videos, pass **raw** values and let the renderer localise them: `--duration 692` (seconds), `--published 20260816`, `--views 13232`. It writes `11 min · 16 ago 2026 · 13.2K visualizaciones` for `--lang es` and `11 min · Aug 16, 2026 · 13.2K views` for `--lang en`. `--span` stays a free-form string for articles, whose span is a publication date rather than a length.
 
@@ -190,5 +190,5 @@ Pass `--lang` matching Step 2's choice (`en` or `es`). Add `--no-open` to skip t
 - **No padding.** No "In conclusion", no restating the summary at the end, no bullet whose content is "this is important".
 - **Flag the source's limits** when it asserts things without support — that belongs in *Going deeper* (a recipe's *Gaps*), and it's the part that makes the notes worth keeping.
 - **Language:** write headings and body in whichever of English or Spanish was chosen in Step 2; the structure doesn't change. Pass the matching `--lang` (`en` or `es`) to the renderer.
-- **Keep the HTML plain:** headings, paragraphs, lists, `<strong>`, `<em>`, links, `<pre><code>`, `<blockquote>`, simple tables, and (every source but video) `<figure><img><figcaption>` for a source figure. No inline `style` attributes, no `<script>`, no classes beyond the ones the genre's contract names — the stylesheet already handles presentation, and a note that fights it will look wrong in dark mode.
+- **Keep the HTML plain:** headings, paragraphs, lists, `<strong>`, `<em>`, links, `<pre><code>`, `<blockquote>`, simple tables, and (every source but video) `<figure><img><figcaption>` for a source figure. No inline `style` attributes, no `<script>`, no classes beyond the ones the genre's playbook names — the stylesheet already handles presentation, and a note that fights it will look wrong in dark mode.
 - **Escape what you write:** `&`, `<` and `>` must be `&amp;`, `&lt;`, `&gt;` — in prose, in code samples, and in attribute values like an `<img src>` URL (image URLs routinely contain an unescaped `&` in their query string). The renderer escapes the masthead fields but passes the body through untouched.

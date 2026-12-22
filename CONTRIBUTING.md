@@ -17,7 +17,7 @@ No build, no virtualenv, no install step. `uv` provisions Python per script.
 Each script with non-trivial logic carries its own asserts behind `--selftest`; that is the whole test suite, and all of them must pass before a PR:
 
 ```sh
-for s in render notes gallery export transcript tags languages retag slides themes genres structured; do
+for s in render notes gallery export transcript transcription whisper setup tags languages retag slides themes genres structured cover; do
   uv run skills/take-notes/scripts/$s.py --selftest
 done
 ```
@@ -88,7 +88,7 @@ The routing table in `SKILL.md` Step 1 is matched **top to bottom, first match w
 | `.poster`, `.kicker`, `.meta`, `.watch` | both note templates | the masthead parser |
 | `.tags` / `.tag` / `.tag.is-primary`, immediately above the literal `<div id="index">` | both note templates | the tag parser, the gallery's chips, and `retag.py`'s insertion anchor |
 | `<html data-genre="…">` | every note template (absent = a note older than genres, an offprint) | the genre parser, the gallery's card label, the Markdown frontmatter |
-| `<article id="body">` with a flat run of `<h2>` — and no `<article>` inside it | every note template, and every genre contract | the section splitter, which ends the body at the first `</article>` |
+| `<article id="body">` with a flat run of `<h2>` — and no `<article>` inside it | every note template, and every genre playbook | the section splitter, which ends the body at the first `</article>` |
 | `<li><strong>term</strong> — definition</li>` | `SKILL.md` Key points / Concepts | the Anki card builder |
 
 `.sources` — the companion links a multi-source note carries — is deliberately **not** part of that contract and must never be given `class="watch"`: the masthead parser takes the first `.watch` href as the note's source, and would file a combined note under its companion instead of its primary.
@@ -105,9 +105,9 @@ Notes are written in English or Spanish, so anything that finds a section by nam
 
 Adding a theme is one entry in `THEMES` (and a `STACKS` entry if it needs its own type). `--selftest` enforces the contrast floors, that the display weight is one the family actually loads, and that the payload survives the round trip the gallery sends it on.
 
-### 6. A genre is a contract; a layout is a template
+### 6. A genre is a playbook; a layout is a template
 
-`SKILL.md` Step 3 routes a source's *content* to a genre. A genre is one file, `skills/take-notes/genres/<name>.md`, for all three that ship. The file opens with a flat front-matter block the scripts read (`genres.py` parses it; no YAML library):
+`SKILL.md` Step 3 routes a source's *content* to a genre. A genre is one file, its playbook: `skills/take-notes/playbooks/<name>.md` for all three that ship. The file opens with a flat front-matter block the scripts read (`genres.py` parses it; no YAML library):
 
 ```
 ---
@@ -118,11 +118,11 @@ when: a dish — ingredients with quantities and a method with times
 ---
 ```
 
-`when` is the genre's row in the router. `genres.py --list` generates the table Step 3 reads from these lines, in precedence order — user genres first, then `recipe`, `fieldguide`, `offprint` (`BUNDLED_ORDER`) — so the table is never written by hand and `check-drift.py` refuses a row that is. A genre without `when` is on request only (`--genre <name>`). Users add genres under `~/take-notes/genres/`, and one named like a bundled genre replaces it.
+`when` is the genre's row in the router. `genres.py --list` generates the table Step 3 reads from these lines, in precedence order — user genres first, then `recipe`, `fieldguide`, `offprint` (`BUNDLED_ORDER`) — so the table is never written by hand and `check-drift.py` refuses a row that is. A genre without `when` is on request only (`--genre <name>`). Users add playbooks under `~/take-notes/playbooks/`, and one named like a bundled genre replaces it. `~/take-notes/genres/`, the folder's old name, is still read after it, with a notice on stderr to move its files.
 
 Adding a **bundled genre** means:
 
-1. `genres/<name>.md` — the front-matter above, then `## Extract` (the facts the genre needs and where to get them beyond Step 1's fetch), then **only the genre's own sections**, in the voice of the other contracts, plus the class vocabulary the template styles (the one exception to "no classes"). The only rule every genre shares is that the body opens with a `<p>`, which the gallery card quotes. Add the name to `BUNDLED_ORDER` in `scripts/genres.py`, above `offprint`;
+1. `playbooks/<name>.md` — the front-matter above, then `## Extract` (the facts the genre needs and where to get them beyond Step 1's fetch), then **only the genre's own sections**, in the voice of the other playbooks, plus the class vocabulary the template styles (the one exception to "no classes"). The only rule every genre shares is that the body opens with a `<p>`, which the gallery card quotes. Add the name to `BUNDLED_ORDER` in `scripts/genres.py`, above `offprint`;
 2. if it needs a new **layout**: `assets/<name>-template.html`, self-contained like the others, carrying the landmarks in the table above, `{{PALETTE}}`, `{{FONTS}}`, `data-genre="{{GENRE}}"`, and `{{MASTHEAD}}` where the poster or kicker goes; an entry in `LAYOUT_TEMPLATES` in `scripts/render.py` and in `LAYOUTS` in `scripts/genres.py`. Most genres do not — the layouts are a closed set on purpose, and a genre's value is its sections;
 3. asserts in `genres.py --selftest` and `render.py --selftest`.
 

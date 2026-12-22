@@ -81,7 +81,7 @@ It runs only when you call it. A URL you mention in conversation does not start 
 | | |
 |---|---|
 | **YouTube** | any video URL, including the many non-YouTube sites yt-dlp supports |
-| **Instagram, TikTok, Facebook** | reels and clips; they have no captions, so they need a Whisper key |
+| **Instagram, TikTok, Facebook** | reels and clips; they have no captions, so they need a transcription backend: local Parakeet on a Mac, or an API key |
 | **Local media** | video or audio already on disk |
 | **Web articles** | blog posts, docs pages, news articles |
 | **arXiv papers** | full text via arXiv's HTML rendering, not just the abstract |
@@ -146,13 +146,13 @@ A note's **genre** is the shape of its content: which sections it has and which 
 |---|---|---|
 | an argument: a talk, an article, a paper, a docs page, a repo | `offprint` | the annotated offprint: summary, the one takeaway, key points, outline, concepts |
 | several things of one kind on shared axes: tools, models, products, options | `fieldguide` | a full-bleed masthead, a matrix, a card per thing with the same facets, a recommendation |
-| a dish | `recipe` | a ticket of facts, the ingredients pinned beside the method, numbered steps with times and settings |
+| a dish | `recipe` | a ticket of facts, the ingredients pinned beside the method, numbered steps with times and settings; from a video, the plated dish as the poster instead of the thumbnail |
 
 The default is `offprint`, and it stays the default whenever the call is not obvious, because a wrong genre is worse than the plain one. Override it for a run with `--genre` or in words ("write it as a recipe"). The skill says which genre it chose whenever it is not the offprint.
 
-Each genre is one contract under [`skills/take-notes/genres/`](skills/take-notes/genres/). The file opens with a front-matter block that names its layout and holds the `when:` line the router reads. Then comes `## Extract`: the facts the genre needs and where to get them, like a recipe's quantities from the page's structured data or the video description. The sections the skill writes follow, rendered by one of three layouts under `assets/`. The colour [theme](#theme) applies to all of them.
+Each genre is one playbook under [`skills/take-notes/playbooks/`](skills/take-notes/playbooks/). The file opens with a front-matter block that names its layout and holds the `when:` line the router reads. Then comes `## Extract`: the facts the genre needs and where to get them, like a recipe's quantities from the page's structured data or the video description. The sections the skill writes follow, rendered by one of three layouts under `assets/`. The colour [theme](#theme) applies to all of them.
 
-**Your own genres** go in `~/take-notes/genres/<name>.md`, in the same shape. Pick a layout and write the sections. Give it a `when:` line and the router can pick it; leave the line out and use it by name with `--genre <name>`, which is the safe way to try one. A file named like a bundled genre replaces it: copy `recipe.md` there and change the facts on the card to have your own recipe. `uv run skills/take-notes/scripts/genres.py --list` prints the installed genres in the order the router reads them.
+**Your own genres** go in `~/take-notes/playbooks/<name>.md`, in the same shape. Pick a layout and write the sections. Give it a `when:` line and the router can pick it; leave the line out and use it by name with `--genre <name>`, which is the safe way to try one. A file named like a bundled genre replaces it: copy `recipe.md` there and change the facts on the card to have your own recipe. `uv run skills/take-notes/scripts/genres.py --list` prints the installed genres in the order the router reads them. A `~/take-notes/genres/` folder from an older version is still read, and the skill asks you to move its files to `playbooks/`.
 
 ### Language
 
@@ -289,7 +289,7 @@ npx skills add davertor/take-notes -g -a claude-code   # one agent only
 |---|---|
 | [**uv**](https://docs.astral.sh/uv/) | runs the scripts; provisions its own Python, no separate install |
 | **yt-dlp + ffmpeg** | video sources only; `scripts/setup.py` installs them via Homebrew on macOS |
-| **Whisper API key** | optional, only for videos without captions; Groq or OpenAI, read from `~/.config/watch/.env` |
+| **Transcription** | only for videos without captions: a Groq, OpenRouter or OpenAI key in `~/take-notes/.env`, or Parakeet on an Apple Silicon Mac after `/take-notes --transcription local` |
 
 Web articles need none of the above, because that path uses the agent's fetch tool. Google Slides needs only `uv`: the deck reader is standard library and needs no API key.
 

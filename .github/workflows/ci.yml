@@ -13,11 +13,16 @@ jobs:
 
       - uses: astral-sh/setup-uv@v5
 
+      # cover.py --selftest cuts a cover from a synthetic video and checks it
+      # is the frame its sheet cell shows; without ffmpeg that part is skipped.
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
       # Every script with non-trivial logic carries its own asserts; this is
       # the whole test suite. See CONTRIBUTING.md.
       - name: Run script self-checks
         run: |
-          for s in render notes gallery export transcript tags languages retag slides themes genres structured; do
+          for s in render notes gallery export transcript transcription whisper setup tags languages retag slides themes genres structured cover; do
             echo "--- $s"
             uv run skills/take-notes/scripts/$s.py --selftest
           done

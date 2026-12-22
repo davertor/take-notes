@@ -5,8 +5,8 @@ Prints video metadata plus a timestamped transcript to stdout. No frames: this
 is the whole reason the skill vendors a transcript slice of /yt-watch instead
 of shelling out to it (frames.py is 26k of code and the bulk of the token cost).
 
-Flow: captions via yt-dlp when the source has them, Whisper on audio-only when
-it doesn't. Exits non-zero when neither produces a transcript, so the skill can
+Flow: captions via yt-dlp when the source has them; otherwise the audio goes to
+the backend transcription.py resolves (Parakeet on this Mac, or an API). Exits non-zero when neither produces a transcript, so the skill can
 stop rather than write notes from a title and a description.
 """
 from __future__ import annotations
@@ -26,7 +26,8 @@ sys.path.insert(0, str(SCRIPT_DIR))
 
 from download import download, fetch_captions, is_url  # noqa: E402
 from transcribe import format_transcript, parse_subtitle  # noqa: E402
-from whisper import load_api_key, transcribe_video  # noqa: E402
+from transcription import BACKENDS, current  # noqa: E402
+from whisper import transcribe_video  # noqa: E402
 
 
 YOUTUBE_ID_RE = re.compile(
@@ -51,7 +52,7 @@ def youtube_id(url: str) -> str | None:
 
 
 # Platforms that publish no caption track at all, so a transcript there always
-# means Whisper. Keyed by hostname suffix.
+# needs a transcription backend. Keyed by hostname suffix.
 CAPTIONLESS_HOSTS = {
     "instagram.com": "Instagram",
     "tiktok.com": "TikTok",
@@ -300,13 +301,13 @@ def main() -> int:
     ap.add_argument(
         "--no-whisper",
         action="store_true",
-        help="Disable the Whisper fallback; fail if no captions are available.",
+        help="Disable the transcription fallback; fail if no captions are available.",
     )
     ap.add_argument(
         "--whisper",
-        choices=["groq", "openai"],
+        choices=list(BACKENDS),
         default=None,
-        help="Force a Whisper backend. Default: prefer Groq, fall back to OpenAI.",
+        help="Force a transcription backend. Default: the one transcription.py reports.",
     )
     ap.add_argument(
         "--keep",
@@ -367,44 +368,38 @@ def _run(args, work: Path, ephemeral: bool) -> int:
         if args.no_whisper:
             print("[transcript] no captions and --no-whisper set", file=sys.stderr)
         else:
-            backend, api_key = load_api_key(args.whisper)
-            if not backend or not api_key:
-                setup_py = SCRIPT_DIR / "setup.py"
+            choice = current(args.whisper)
+            if choice is None:
                 hint = (
-                    f"--whisper {args.whisper} was set but its API key is missing"
+                    f"--whisper {args.whisper} was set but it cannot run here"
                     if args.whisper
-                    else "no captions and no Whisper API key found"
+                    else "no captions and no usable transcription backend"
                 )
                 print(
-                    f"[transcript] {hint} — run `uv run {setup_py}` to configure",
+                    f"[transcript] {hint} — `uv run {SCRIPT_DIR / 'transcription.py'}` says why",
                     file=sys.stderr,
                 )
             else:
-                print("[transcript] no captions — downloading audio for Whisper…", file=sys.stderr)
+                print(f"[transcript] no captions — downloading audio for {choice.backend}…", file=sys.stderr)
                 dl = download(args.source, work / "download", audio_only=True)
                 info = dl.get("info") or info
                 try:
-                    segments, used = transcribe_video(
-                        dl["video_path"],
-                        work / "audio.mp3",
-                        backend=backend,
-                        api_key=api_key,
-                    )
-                    source_label = f"whisper ({used})"
+                    segments = transcribe_video(dl["video_path"], work / "audio.mp3", choice)
+                    source_label = f"{choice.backend} ({choice.model})"
                 except SystemExit as exc:
-                    print(f"[transcript] whisper fallback failed: {exc}", file=sys.stderr)
+                    print(f"[transcript] transcription fallback failed: {exc}", file=sys.stderr)
 
     if not segments:
         platform = captionless_platform(args.source)
         if platform:
             print(
                 f"[transcript] {platform} publishes no captions, so a transcript needs a "
-                f"Whisper API key (see {SCRIPT_DIR / 'setup.py'}). Its post text is not "
-                "a substitute for the audio.",
+                f"transcription backend (see {SCRIPT_DIR / 'transcription.py'}). Its post text "
+                "is not a substitute for the audio.",
                 file=sys.stderr,
             )
         print(
-            "[transcript] no transcript available — captions were missing and Whisper was "
+            "[transcript] no transcript available — captions were missing and transcription was "
             "unavailable or failed. Do not write notes from metadata alone.",
             file=sys.stderr,
         )

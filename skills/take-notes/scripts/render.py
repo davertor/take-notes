@@ -12,6 +12,7 @@ stdlib-only and needs no Markdown dependency.
 from __future__ import annotations
 
 import argparse
+import base64
 import datetime
 import html
 import re
@@ -23,7 +24,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 # The only imports from the rest of the skill, and deliberately leaves: themes.py
-# is pure palette data at import time and genres.py reads contract files, so
+# is pure palette data at import time and genres.py reads playbook files, so
 # neither pulls in any note parsing.
 import genres  # noqa: E402
 import themes  # noqa: E402
@@ -37,7 +38,7 @@ ARTICLE_TEMPLATE_PATH = Path(__file__).resolve().parent.parent / "assets" / "art
 # each beyond the offprint, resolving video vs article inside (only the
 # masthead differs — poster or kicker). The offprint layout keeps its two
 # files and its own pair of builders below; the others go through
-# build_genre_document. A user's genre under ~/take-notes/genres/ picks one of
+# build_genre_document. A user's playbook under ~/take-notes/playbooks/ picks one of
 # these and needs nothing here — see genres.py.
 LAYOUT_TEMPLATES = {
     "fieldguide": Path(__file__).resolve().parent.parent / "assets" / "fieldguide-template.html",
@@ -280,6 +281,31 @@ def build_video_meta(
     return " &middot; ".join(parts)
 
 
+IMAGE_TYPES = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}
+MAX_EMBED_BYTES = 1_000_000  # the gallery repeats the poster on its card, so keep it a cover, not a photo
+
+
+def resolve_thumbnail(value: str | None) -> str | None:
+    """A URL passes through; a local image becomes a data URI.
+
+    Embedding keeps the note one self-contained file: a path would break the
+    moment the note or the image moved, and the image `cover.py` cuts lives in
+    a temporary folder. Anything that is neither raises with what was wrong.
+    """
+    if not value or re.match(r"(?i)(https?|data):", value):
+        return value
+    path = Path(value).expanduser()
+    mime = IMAGE_TYPES.get(path.suffix.lower())
+    if mime is None:
+        raise ValueError(f"--thumbnail {value!r} is neither an http(s) URL nor a {'/'.join(IMAGE_TYPES)} file")
+    if not path.is_file():
+        raise ValueError(f"--thumbnail: no such file {path}")
+    data = path.read_bytes()
+    if len(data) > MAX_EMBED_BYTES:
+        raise ValueError(f"--thumbnail: {path} is {len(data) // 1000} KB; embed at most {MAX_EMBED_BYTES // 1000} KB")
+    return f"data:{mime};base64,{base64.b64encode(data).decode('ascii')}"
+
+
 def build_video_document(
     title: str,
     body: str,
@@ -468,6 +494,34 @@ def _selftest() -> int:
         url="https://youtu.be/abc123", video_id="abc123", lang="es", today="2026-01-01",
     )
     assert ">Ver<" in video_doc_es, "poster badge localises to Spanish"
+
+    # --thumbnail: a URL passes through, a local image is embedded, and
+    # anything else is refused rather than written as a broken <img>.
+    import tempfile
+    assert resolve_thumbnail(None) is None
+    assert resolve_thumbnail("https://i.ytimg.com/vi/x/hq.jpg?a=1&b=2") == "https://i.ytimg.com/vi/x/hq.jpg?a=1&b=2"
+    assert resolve_thumbnail("data:image/jpeg;base64,AAAA") == "data:image/jpeg;base64,AAAA"
+    with tempfile.TemporaryDirectory() as tmp:
+        cover = Path(tmp) / "cover.JPG"
+        cover.write_bytes(b"\xff\xd8\xff\xe0jpeg")
+        embedded = resolve_thumbnail(str(cover))
+        assert embedded == "data:image/jpeg;base64," + base64.b64encode(b"\xff\xd8\xff\xe0jpeg").decode()
+        recipe_doc = build_genre_document(
+            "recipe", "Tartar", "<h2>Description</h2><p>ok</p>",
+            url="https://youtu.be/abc123", video_id="abc123", thumbnail=embedded,
+            today="2026-01-01", layout="recipe",
+        )
+        assert f'<img src="{embedded}"' in recipe_doc, "the embedded cover is the poster"
+        assert "hqdefault" not in recipe_doc, "a cover replaces the YouTube thumbnail"
+        big = Path(tmp) / "big.png"
+        big.write_bytes(b"0" * (MAX_EMBED_BYTES + 1))
+        for bad in (str(Path(tmp) / "missing.jpg"), str(Path(tmp) / "notes.txt"), str(big), "ftp://x/y.jpg"):
+            try:
+                resolve_thumbnail(bad)
+            except ValueError:
+                pass
+            else:
+                raise AssertionError(f"--thumbnail {bad!r} should be refused")
     assert ">Ver original <" in video_doc_es, "watch link localises to Spanish"
     assert "Notas de" in video_doc_es, "footer localises to Spanish"
     assert "Watch" not in video_doc_es and "Open original" not in video_doc_es and "Noted from" not in video_doc_es, (
@@ -612,13 +666,13 @@ def _selftest() -> int:
     assert '<html lang="en" data-genre="tasting">' in on_layout, "the genre's name, not the layout's"
     assert 'class="entry"' in on_layout or ".entry" in on_layout, "rendered with the fieldguide template"
 
-    # The recipe contract marks agent-filled values with span.auto; the recipe
+    # The recipe playbook marks agent-filled values with span.auto; the recipe
     # template must style it, and the body must pass through untouched.
     marked = '<li>Heat <span class="auto" title="typical">✦</span></li>'
     recipe = build_genre_document("recipe", "T", f"<h2>Description</h2><p>ok</p><ol class=\"steps\">{marked}</ol>", today="2026-01-01")
     assert marked in recipe and ".auto {" in recipe, "recipe notes carry the agent-fill mark and its style"
     for hook in (".steps .chips", "ul.tips", "ul.gaps", "content: counter(step);"):
-        assert hook in recipe, f"the recipe template styles {hook}: genres/recipe.md relies on it"
+        assert hook in recipe, f"the recipe template styles {hook}: playbooks/recipe.md relies on it"
     assert "content: none" not in recipe.split("@media print")[0].split(".steps")[1], "steps stay numbered when they carry a timestamp"
 
     # Layouts: one template each; the masthead decides video (poster) or
@@ -679,7 +733,8 @@ def main() -> int:
         "--video-id", default=None,
         help="YouTube video ID; presence switches to the two-pane video layout",
     )
-    ap.add_argument("--thumbnail", default=None, help="Thumbnail URL (default: YouTube's for --video-id)")
+    ap.add_argument("--thumbnail", default=None,
+                    help="Poster image: a URL, or a local image embedded into the note (default: YouTube's for --video-id)")
     ap.add_argument("--channel-url", default=None, help="Video only: links the byline")
     # Raw in, localised out: pass what transcript.py printed and let --lang
     # decide how it reads. Strings are still accepted and passed through.
@@ -730,6 +785,12 @@ def main() -> int:
         print(f"render: unknown genre {args.genre!r} — pick one of {names}", file=sys.stderr)
         return 1
 
+    try:
+        thumbnail = resolve_thumbnail(args.thumbnail)
+    except ValueError as err:
+        print(f"render: {err}", file=sys.stderr)
+        return 1
+
     # Localise raw video values; anything already human-readable passes through.
     # Done before the dispatch so every genre's video masthead reads the same.
     published = format_date(args.published, args.lang) or args.published
@@ -742,7 +803,7 @@ def main() -> int:
         document = build_genre_document(
             genre.name, args.title, body,
             byline=args.byline, channel_url=args.channel_url, span=span, url=args.url,
-            video_id=args.video_id, thumbnail=args.thumbnail,
+            video_id=args.video_id, thumbnail=thumbnail,
             published=published, views=views, lang=args.lang, tags=args.tag,
             sources=args.source, theme=theme, layout=genre.layout,
         )
@@ -750,7 +811,7 @@ def main() -> int:
         document = build_video_document(
             args.title, body,
             byline=args.byline, channel_url=args.channel_url, span=span, url=args.url,
-            video_id=args.video_id, thumbnail=args.thumbnail,
+            video_id=args.video_id, thumbnail=thumbnail,
             published=published, views=views, lang=args.lang, tags=args.tag,
             sources=args.source, theme=theme, genre=genre.name,
         )
