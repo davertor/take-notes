@@ -73,7 +73,7 @@ Extraction can leave the method short of what a cook needs at the stove, in two 
 4. **Ground every fill.** Prefer a range or a cue to false precision (*6–8 min, until golden*). What you cannot ground stays *Not stated* and goes to *Gaps* without a mark.
 5. **The source wins.** A fill occupies a blank only: if the author says 10 min, the step says 10 min, and if the author shows how they blanch, the step is theirs.
 
-Done when every cooking step has its `time` chip, every step on the hob its `heat` chip, every oven step its `setting` chip, no preparation step has any, every technique the method relies on is shown either by the source or by a marked step, the *Setup* the method depends on is on the card, and every mark has its line in *Gaps*.
+Done when every cooking and waiting step has its `time` chip, every step on the hob its `heat` chip, every oven step its `setting` chip, no preparation step has any, every technique the method relies on is shown either by the source or by a marked step, the *Setup* the method depends on is on the card, and every mark has its line in *Gaps*.
 
 ## Sections
 
@@ -121,7 +121,7 @@ Mandatory, in this order:
    <li><a href="https://youtu.be/<ID>?t=754s">12:34</a> — <strong>Brown the onion</strong> — Medium heat, stirring every minute, until the edges turn deep gold; pale onion makes a flat sauce. <span class="time">12 min</span> <span class="heat" data-level="3">medium heat</span></li>
    ```
 
-   The timestamp link opens the step when the source is a video (absolute `?t=<seconds>s`), or when the structured data's *Video clips* give that step a URL (link it, with the clip's time as the text); otherwise leave it out. The `<strong>` names the action; the sentence says **how, the cue that it is done, and the warning** where the source gives one — what you need with your hands full, not the theory. Close with the step's chips, which the template draws with an icon and a number:
+   The timestamp link opens the step when the source is a video (absolute `?t=<seconds>s`), or when the structured data's *Video clips* give that step a URL (link it, with the clip's time as the text); otherwise leave it out. The `<strong>` names the action; the sentence says **how, the cue that it is done, and the warning** where the source gives one — what you need with your hands full, not the theory. Close with the step's chips, which the template draws as a small icon and a number:
 
    | Step | Chips |
    |---|---|
@@ -129,9 +129,9 @@ Mandatory, in this order:
    | **Cooking** — hob, oven, fryer, pressure cooker, microwave | `<span class="time">12 min</span>`, always |
    | …on the hob (pan, pot, griddle) | and `<span class="heat" data-level="3">medium heat</span>`, always |
    | …in the oven | and `<span class="setting">220 °C, fan</span>`, always |
-   | **Waiting** — resting, proofing, marinating, chilling | `time` only |
+   | **Waiting** — resting, proofing, marinating, chilling | `<span class="time">2 h</span>`, always |
 
-   `data-level` is the heat on a scale of 1 to 5, and the text is the author's own words for it:
+   `data-level` is the heat on a scale of 1 to 5. The page draws the level and not the text, which stays for screen readers and exports, so write it as the author's own words for the heat:
 
    | Level | Heat |
    |---|---|
@@ -141,7 +141,7 @@ Mandatory, in this order:
    | 4 | medium-high |
    | 5 | high, a rolling boil |
 
-   An author's own dial (*7 of 9*) maps to the nearest level and stays as the text. A time or heat the source does not give is filled and marked as *Filling the method* says, the mark right after its chip.
+   An author's own dial (*7 of 9*) maps to the nearest level; name the dial setting in the sentence too, so the cook sees it. A time or heat the source does not give is filled and marked as *Filling the method* says, the mark right after its chip.
 
 Optional — include only when the source actually earns it, never as an empty heading:
 
