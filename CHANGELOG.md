@@ -9,6 +9,10 @@ written by hand; the version and the tag come from `cz bump` — see
 
 ### Changed
 
+- **Recipe steps show time and heat at a glance.** Every cooking step carries
+  its time with a clock, every step on the hob a 1–5 heat level as flames and a
+  number, and oven steps the temperature with a thermometer. Preparation steps
+  carry none. Values the source skips are estimated and marked ✦.
 - **Recipes follow the source's method instead of a quota.** The 6–15 step
   range is gone, and *Tips* appears only when the source gave some.
 - **Recipes written in another language than their source have rules.**
