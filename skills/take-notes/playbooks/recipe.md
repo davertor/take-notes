@@ -58,6 +58,10 @@ Then take each field from the **first** place in its row that has it:
 - **Several dishes in one source.** The components of one dish (the dough and the filling, a main and its sauce) are one recipe, an `<h3>` per component. Separate dishes (a video of three weeknight dinners) are one note each: one Step 5 run per dish, titled with the dish's name, each with only its own steps and timestamps. A focus that names one dish narrows it to that one.
 - **No quantities anywhere** — still a recipe. Each ingredient line says what the source said (*a handful of*), and *Gaps* names what it leaves open.
 
+## The video link opens at the recipe
+
+For a YouTube video, pass Step 5 `--url "https://youtu.be/<ID>?t=<s>s"` instead of the bare canonical URL, so the poster and every link to the video start where the recipe does, past the intro, the sponsor and the chat. `<s>` is the start of the dish's chapter, or, with no chapter for it, of the first transcript line that lists its ingredients or starts preparing them. With one note per dish, each link opens at its own dish. It replaces any `t=` the URL you were given carried. `--video-id` stays the bare ID.
+
 ## Filling the method
 
 Extraction can leave the method short of what a cook needs at the stove, in two ways. Fill both, and the card's *Active time*, *Total time* and *Setup*. Ingredient quantities stay exactly as the source gave them, vague ones included (*a handful of*): a guessed gram makes a different dish.

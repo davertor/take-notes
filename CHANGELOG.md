@@ -7,6 +7,11 @@ written by hand; the version and the tag come from `cz bump` — see
 
 ## [Unreleased]
 
+### Changed
+
+- **A recipe's video link starts at the recipe.** For a YouTube video, the
+  note's poster and links open where the recipe begins, past the intro.
+
 ### Fixed
 
 - **A note's thumbnail no longer expires.** It is downloaded and stored inside
