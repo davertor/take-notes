@@ -5,7 +5,7 @@ All notable changes to this project are documented here, in the
 written by hand; the version and the tag come from `cz bump` — see
 [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## [Unreleased]
+## [1.12.0]
 
 ### Changed
 
